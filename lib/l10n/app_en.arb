@@ -1053,5 +1053,11 @@
   "permissionsBatteryTitle": "Battery optimization",
   "permissionsBatteryDescription": "Exempt Dextop so the desktop keeps running when the screen turns off.",
   "permissionsAccessibilityTitle": "Accessibility",
-  "permissionsAccessibilityDescription": "Opens the accessibility settings for Dextop services."
+  "permissionsAccessibilityDescription": "Opens the accessibility settings for Dextop services.",
+  "nativeAutoVirtualDeviceMissing": "The virtual device was not created",
+  "nativeAutoRuntimeGone": "The privileged runtime is gone",
+  "nativeAutoShellDeviceUnreachable": "The virtual device is unreachable as the shell",
+  "nativeCompanionAssociationFailed": "Companion device association failed",
+  "nativeEmbeddedMissingBinder": "The binder of the privilege protocol is missing",
+  "nativeDextopMenu": "Dextop menu"
 }

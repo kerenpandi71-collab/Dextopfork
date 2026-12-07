@@ -1053,5 +1053,11 @@
   "permissionsBatteryTitle": "Otimização de bateria",
   "permissionsBatteryDescription": "Isente o Dextop para que o desktop continue rodando com a tela apagada.",
   "permissionsAccessibilityTitle": "Acessibilidade",
-  "permissionsAccessibilityDescription": "Abre as configurações de acessibilidade dos serviços do Dextop."
+  "permissionsAccessibilityDescription": "Abre as configurações de acessibilidade dos serviços do Dextop.",
+  "nativeAutoVirtualDeviceMissing": "O dispositivo virtual não foi criado",
+  "nativeAutoRuntimeGone": "O runtime privilegiado desapareceu",
+  "nativeAutoShellDeviceUnreachable": "O dispositivo virtual está inacessível para o shell",
+  "nativeCompanionAssociationFailed": "Falha ao associar o dispositivo companheiro",
+  "nativeEmbeddedMissingBinder": "O binder do protocolo de privilégios está ausente",
+  "nativeDextopMenu": "Menu do Dextop"
 }

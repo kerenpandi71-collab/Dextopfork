@@ -3243,4 +3243,22 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get permissionsAccessibilityDescription =>
       'Dextop サービスのユーザー補助設定を開きます。';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing => '仮想デバイスを作成できませんでした';
+
+  @override
+  String get nativeAutoRuntimeGone => '特権ランタイムが切断されました';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable => '仮想デバイスにシェルとしてアクセスできません';
+
+  @override
+  String get nativeCompanionAssociationFailed => 'コンパニオンデバイスの関連付けに失敗しました';
+
+  @override
+  String get nativeEmbeddedMissingBinder => '特権プロトコルのバインダーがありません';
+
+  @override
+  String get nativeDextopMenu => 'Dextop メニュー';
 }

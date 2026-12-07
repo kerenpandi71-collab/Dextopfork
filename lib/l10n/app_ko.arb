@@ -1053,5 +1053,11 @@
   "permissionsBatteryTitle": "배터리 최적화",
   "permissionsBatteryDescription": "화면이 꺼져도 데스크톱이 계속 실행되도록 Dextop을 제외합니다.",
   "permissionsAccessibilityTitle": "접근성",
-  "permissionsAccessibilityDescription": "Dextop 서비스의 접근성 설정을 엽니다."
+  "permissionsAccessibilityDescription": "Dextop 서비스의 접근성 설정을 엽니다.",
+  "nativeAutoVirtualDeviceMissing": "가상 기기를 만들지 못했습니다",
+  "nativeAutoRuntimeGone": "특권 런타임이 종료되었습니다",
+  "nativeAutoShellDeviceUnreachable": "셸로 가상 기기에 접근할 수 없습니다",
+  "nativeCompanionAssociationFailed": "컴패니언 기기 연결에 실패했습니다",
+  "nativeEmbeddedMissingBinder": "특권 프로토콜의 바인더가 없습니다",
+  "nativeDextopMenu": "Dextop 메뉴"
 }

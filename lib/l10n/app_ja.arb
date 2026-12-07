@@ -1077,5 +1077,11 @@
   "permissionsBatteryTitle": "バッテリー最適化",
   "permissionsBatteryDescription": "画面がオフになってもデスクトップが動作し続けるよう Dextop を除外します。",
   "permissionsAccessibilityTitle": "ユーザー補助",
-  "permissionsAccessibilityDescription": "Dextop サービスのユーザー補助設定を開きます。"
+  "permissionsAccessibilityDescription": "Dextop サービスのユーザー補助設定を開きます。",
+  "nativeAutoVirtualDeviceMissing": "仮想デバイスを作成できませんでした",
+  "nativeAutoRuntimeGone": "特権ランタイムが切断されました",
+  "nativeAutoShellDeviceUnreachable": "仮想デバイスにシェルとしてアクセスできません",
+  "nativeCompanionAssociationFailed": "コンパニオンデバイスの関連付けに失敗しました",
+  "nativeEmbeddedMissingBinder": "特権プロトコルのバインダーがありません",
+  "nativeDextopMenu": "Dextop メニュー"
 }

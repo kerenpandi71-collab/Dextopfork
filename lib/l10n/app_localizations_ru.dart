@@ -3383,4 +3383,26 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get permissionsAccessibilityDescription =>
       'Открывает настройки специальных возможностей для служб Dextop.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'Виртуальное устройство не создано';
+
+  @override
+  String get nativeAutoRuntimeGone => 'Привилегированная среда отключилась';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'Виртуальное устройство недоступно от имени shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Не удалось связать сопутствующее устройство';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'Отсутствует binder протокола привилегий';
+
+  @override
+  String get nativeDextopMenu => 'Меню Dextop';
 }

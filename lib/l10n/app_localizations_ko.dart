@@ -3252,4 +3252,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get permissionsAccessibilityDescription => 'Dextop 서비스의 접근성 설정을 엽니다.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing => '가상 기기를 만들지 못했습니다';
+
+  @override
+  String get nativeAutoRuntimeGone => '특권 런타임이 종료되었습니다';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable => '셸로 가상 기기에 접근할 수 없습니다';
+
+  @override
+  String get nativeCompanionAssociationFailed => '컴패니언 기기 연결에 실패했습니다';
+
+  @override
+  String get nativeEmbeddedMissingBinder => '특권 프로토콜의 바인더가 없습니다';
+
+  @override
+  String get nativeDextopMenu => 'Dextop 메뉴';
 }

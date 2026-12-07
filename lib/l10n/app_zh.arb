@@ -1053,5 +1053,11 @@
   "permissionsBatteryTitle": "电池优化",
   "permissionsBatteryDescription": "将 Dextop 排除在外，使屏幕关闭后桌面仍能继续运行。",
   "permissionsAccessibilityTitle": "无障碍",
-  "permissionsAccessibilityDescription": "打开 Dextop 服务的无障碍设置。"
+  "permissionsAccessibilityDescription": "打开 Dextop 服务的无障碍设置。",
+  "nativeAutoVirtualDeviceMissing": "未能创建虚拟设备",
+  "nativeAutoRuntimeGone": "特权运行时已断开",
+  "nativeAutoShellDeviceUnreachable": "无法以 shell 身份访问虚拟设备",
+  "nativeCompanionAssociationFailed": "配套设备关联失败",
+  "nativeEmbeddedMissingBinder": "特权协议的 binder 缺失",
+  "nativeDextopMenu": "Dextop 菜单"
 }

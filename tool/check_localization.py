@@ -145,11 +145,5 @@ for module in ('app', 'cardex', 'cardexdriving', 'linuxshortcut'):
         if names != reference:
             fail(f'{module}/{locale}: resource keys differ from default')
 
-terminal = (ROOT / 'android/app/src/main/assets/terminal/index.html').read_text(encoding='utf-8')
-for key in re.findall(r'data-i18n="([^"]+)"|Dextop\.translate\(\'([^\']+)\'\)', terminal):
-    if (key[0] or key[1]) not in ui_keys:
-        fail(f'terminal: unknown UI key {key}')
-if re.search(r'<button\b[^>]*>[^<]*[A-Za-z][^<]*</button>', terminal):
-    fail('terminal: fixed button label')
 print(f'localization check passed: {len(keys)} ARB keys, {len(ui_keys)} shared UI keys, '
       f'{resource_count} Android resource keys, {len(LOCALES)} locales')

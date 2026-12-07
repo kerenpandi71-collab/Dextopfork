@@ -3201,4 +3201,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get permissionsAccessibilityDescription => '打开 Dextop 服务的无障碍设置。';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing => '未能创建虚拟设备';
+
+  @override
+  String get nativeAutoRuntimeGone => '特权运行时已断开';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable => '无法以 shell 身份访问虚拟设备';
+
+  @override
+  String get nativeCompanionAssociationFailed => '配套设备关联失败';
+
+  @override
+  String get nativeEmbeddedMissingBinder => '特权协议的 binder 缺失';
+
+  @override
+  String get nativeDextopMenu => 'Dextop 菜单';
 }

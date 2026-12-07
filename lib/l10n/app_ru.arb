@@ -1053,5 +1053,11 @@
   "permissionsBatteryTitle": "Оптимизация батареи",
   "permissionsBatteryDescription": "Исключите Dextop, чтобы рабочий стол работал и при выключенном экране.",
   "permissionsAccessibilityTitle": "Специальные возможности",
-  "permissionsAccessibilityDescription": "Открывает настройки специальных возможностей для служб Dextop."
+  "permissionsAccessibilityDescription": "Открывает настройки специальных возможностей для служб Dextop.",
+  "nativeAutoVirtualDeviceMissing": "Виртуальное устройство не создано",
+  "nativeAutoRuntimeGone": "Привилегированная среда отключилась",
+  "nativeAutoShellDeviceUnreachable": "Виртуальное устройство недоступно от имени shell",
+  "nativeCompanionAssociationFailed": "Не удалось связать сопутствующее устройство",
+  "nativeEmbeddedMissingBinder": "Отсутствует binder протокола привилегий",
+  "nativeDextopMenu": "Меню Dextop"
 }

@@ -3406,6 +3406,28 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get permissionsAccessibilityDescription =>
       'Abre as configurações de acessibilidade dos serviços do Dextop.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'O dispositivo virtual não foi criado';
+
+  @override
+  String get nativeAutoRuntimeGone => 'O runtime privilegiado desapareceu';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'O dispositivo virtual está inacessível para o shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Falha ao associar o dispositivo companheiro';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'O binder do protocolo de privilégios está ausente';
+
+  @override
+  String get nativeDextopMenu => 'Menu do Dextop';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -6808,4 +6830,26 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get permissionsAccessibilityDescription =>
       'Abre as configurações de acessibilidade dos serviços do Dextop.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'O dispositivo virtual não foi criado';
+
+  @override
+  String get nativeAutoRuntimeGone => 'O runtime privilegiado desapareceu';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'O dispositivo virtual está inacessível para o shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Falha ao associar o dispositivo companheiro';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'O binder do protocolo de privilégios está ausente';
+
+  @override
+  String get nativeDextopMenu => 'Menu do Dextop';
 }

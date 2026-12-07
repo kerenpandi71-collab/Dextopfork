@@ -6304,6 +6304,42 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'Dextop サービスのユーザー補助設定を開きます。'**
   String get permissionsAccessibilityDescription;
+
+  /// No description provided for @nativeAutoVirtualDeviceMissing.
+  ///
+  /// In ja, this message translates to:
+  /// **'仮想デバイスを作成できませんでした'**
+  String get nativeAutoVirtualDeviceMissing;
+
+  /// No description provided for @nativeAutoRuntimeGone.
+  ///
+  /// In ja, this message translates to:
+  /// **'特権ランタイムが切断されました'**
+  String get nativeAutoRuntimeGone;
+
+  /// No description provided for @nativeAutoShellDeviceUnreachable.
+  ///
+  /// In ja, this message translates to:
+  /// **'仮想デバイスにシェルとしてアクセスできません'**
+  String get nativeAutoShellDeviceUnreachable;
+
+  /// No description provided for @nativeCompanionAssociationFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'コンパニオンデバイスの関連付けに失敗しました'**
+  String get nativeCompanionAssociationFailed;
+
+  /// No description provided for @nativeEmbeddedMissingBinder.
+  ///
+  /// In ja, this message translates to:
+  /// **'特権プロトコルのバインダーがありません'**
+  String get nativeEmbeddedMissingBinder;
+
+  /// No description provided for @nativeDextopMenu.
+  ///
+  /// In ja, this message translates to:
+  /// **'Dextop メニュー'**
+  String get nativeDextopMenu;
 }
 
 class _AppLocalizationsDelegate

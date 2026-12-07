@@ -3357,4 +3357,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get permissionsAccessibilityDescription =>
       'Opens the accessibility settings for Dextop services.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'The virtual device was not created';
+
+  @override
+  String get nativeAutoRuntimeGone => 'The privileged runtime is gone';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'The virtual device is unreachable as the shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Companion device association failed';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'The binder of the privilege protocol is missing';
+
+  @override
+  String get nativeDextopMenu => 'Dextop menu';
 }
