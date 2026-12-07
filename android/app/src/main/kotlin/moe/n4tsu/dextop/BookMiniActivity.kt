@@ -19,6 +19,13 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.PopupWindow
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.findViewTreeViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.findViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import java.util.concurrent.Executors
 import moe.n4tsu.dextop.plasma.BookChrome
 import moe.n4tsu.dextop.plasma.BookHost
@@ -110,7 +117,14 @@ internal class BookMiniActivity : Activity(), PanelHost, LauncherHost, BookHost,
 
     private fun showPopup(content: View, anchor: RectF, width: Int, onDismiss: () -> Unit) {
         dismissPopups()
-        val popup = PopupWindow(content, width, WindowManager.LayoutParams.WRAP_CONTENT, true)
+        // Compose content inside a PopupWindow has no view tree of its own: lend it
+        // this root's owners, or Compose crashes on attach.
+        val wrapper = FrameLayout(this)
+        wrapper.setViewTreeLifecycleOwner(root.findViewTreeLifecycleOwner())
+        wrapper.setViewTreeSavedStateRegistryOwner(root.findViewTreeSavedStateRegistryOwner())
+        wrapper.setViewTreeViewModelStoreOwner(root.findViewTreeViewModelStoreOwner())
+        wrapper.addView(content)
+        val popup = PopupWindow(wrapper, width, WindowManager.LayoutParams.WRAP_CONTENT, true)
         popup.isOutsideTouchable = true
         popup.setBackgroundDrawable(null)
         popup.elevation = 12f
