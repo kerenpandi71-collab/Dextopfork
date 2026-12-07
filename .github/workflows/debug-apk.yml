@@ -1,6 +1,6 @@
 name: Debug APK
 
-# Nightly APKs from main, and APK builds with artifacts for pull requests.
+# Release APKs with artifacts for pull requests.
 on:
   push:
     branches: [main]
@@ -59,31 +59,6 @@ jobs:
       - name: Run Android unit tests
         working-directory: android
         run: ./gradlew :app:testGithubDebugUnitTest :cardex:testDebugUnitTest
-
-      - name: Build Debug APK
-        run: flutter build apk --flavor github --debug --dart-define=DISTRIBUTION_CHANNEL=github
-
-      - name: Build Parking and Driving Debug APKs
-        working-directory: android
-        run: ./gradlew :cardex:assembleDebug :cardexdriving:assembleDebug
-
-      - name: Check packaged UI localization
-        run: >-
-          python3 tool/check_apk_localization.py
-          --app build/app/outputs/flutter-apk/app-github-debug.apk
-          --companion build/cardex/outputs/apk/debug/cardex-debug.apk
-          build/cardexdriving/outputs/apk/debug/cardexdriving-debug.apk
-
-      - name: Upload Nightly APKs
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: dextop-nightly-${{ github.sha }}
-          path: |
-            build/app/outputs/flutter-apk/app-github-debug.apk
-            build/cardex/outputs/apk/debug/cardex-debug.apk
-            build/cardexdriving/outputs/apk/debug/cardexdriving-debug.apk
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Build the slim release APK
         env:
