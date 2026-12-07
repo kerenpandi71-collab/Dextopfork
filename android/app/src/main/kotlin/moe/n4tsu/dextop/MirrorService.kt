@@ -147,6 +147,8 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
 
     companion object {
         private const val FLOATING_MENU_PREFS = "dextop_floating_menu"
+        /** Matches the shell's per-app display linger: a closing freeform activity can take up to a second to die. */
+        private const val SESSION_STOP_DISPLAY_LINGER_MS = 1_300L
         private const val FLOATING_MENU_HIDE_MS = 4_000L
         private const val PREFS = "freedextop_input"
         /** Backoff for re-binding the native pointer after the privileged server dies (about 3 minutes in total). */
@@ -14182,6 +14184,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         restoreDextopSwipeIme()
 
         stopSystemFreeform()
+        val shellWasShowing = plasmaShell != null
         stopPlasmaShell(restoreWindows = false)
         // After the shell: its application displays belong to the virtual device too.
         AutoVirtualDevice.close()
@@ -14210,17 +14213,28 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         laptopPostureReevaluationGeneration += 1
         laptopHostMismatchSince = 0L
 
-        // Settings.Global is only a request to OverlayDisplayAdapter.  Do not
-        // restore the phone/DeX environment or mark the session finished until
-        // the display manager has observed the requested display disappear.
-        releasePhoneOwnedDisplay("session_stop")
-        clearOverlayDisplayRequestTwice("session_stop display=$displayBeingRemoved")
-        awaitStoppedDisplay(
-            displayBeingRemoved,
-            wasActive,
-            cleanupGeneration,
-            attempt = 0
-        )
+        val releaseSessionDisplay = Runnable {
+            // Settings.Global is only a request to OverlayDisplayAdapter.  Do not
+            // restore the phone/DeX environment or mark the session finished until
+            // the display manager has observed the requested display disappear.
+            releasePhoneOwnedDisplay("session_stop")
+            clearOverlayDisplayRequestTwice("session_stop display=$displayBeingRemoved")
+            awaitStoppedDisplay(
+                displayBeingRemoved,
+                wasActive,
+                cleanupGeneration,
+                attempt = 0
+            )
+        }
+        if (shellWasShowing) {
+            // Freeform close transitions outlive the stopped shell.  Removing the
+            // session display while they run hands SystemUI's caption decoration a
+            // null Display and crashes wm.shell (One UI); linger like the shell's
+            // own per-app displays do.
+            Handler(mainLooper).postDelayed(releaseSessionDisplay, SESSION_STOP_DISPLAY_LINGER_MS)
+        } else {
+            releaseSessionDisplay.run()
+        }
     }
 
     /**
