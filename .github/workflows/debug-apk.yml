@@ -87,7 +87,7 @@ jobs:
 
       - name: Build the slim release APK
         env:
-          DEXTOP_KEYSTORE_FILE: ${{ github.workspace }}/dextop-ci.jks
+          DEXTOP_KEYSTORE_FILE: dextop-ci.jks
           DEXTOP_KEY_ALIAS: dextop
           DEXTOP_STORE_PASSWORD: dextop-ci
           DEXTOP_KEY_PASSWORD: dextop-ci
