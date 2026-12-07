@@ -120,6 +120,7 @@ def render_android(arb: dict[str, str], default: bool) -> str:
     if default:
         lines.extend([
             '    <string name="app_name" translatable="false">Dextop</string>',
+            '    <string name="book_mini_name" translatable="false">Dextop Book</string>',
             '    <string name="quick_settings_tile_label" translatable="false">Dextop</string>',
         ])
     for arb_key, resource_key in ANDROID_KEYS.items():

@@ -53,7 +53,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "moe.n4tsu.dextop"
+        applicationId = "com.kerenpandi71.dextop"
         // Desktop windows and task descriptions require Android 13 or later.
         minSdk = 33
         targetSdk = flutter.targetSdkVersion
@@ -78,8 +78,15 @@ android {
         }
         create("play") {
             dimension = "distribution"
-            applicationId = "moe.n4tsu.gpdextop"
+            applicationId = "com.kerenpandi71.gpdextop"
             buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"play\"")
+            buildConfigField("boolean", "EMBEDDED_STELLAR", "true")
+        }
+        // Dextop Book mini: the Book desktop as a standalone Android launcher.
+        create("book") {
+            dimension = "distribution"
+            applicationId = "com.kerenpandi71.dextopbook"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"book\"")
             buildConfigField("boolean", "EMBEDDED_STELLAR", "true")
         }
     }
