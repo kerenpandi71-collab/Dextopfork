@@ -3465,6 +3465,9 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
             fitInsetsTypes = 0
             setFitInsetsIgnoringVisibility(true)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            // Game hint: asks the panel/HWC to skip post-processing (lower display
+            // latency) while the desktop is shown.
+            preferMinimalPostProcessing = true
             if (getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
                     .getBoolean("flutter.keep_awake_during_session", true)
             ) {
@@ -9818,6 +9821,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
                 gravity = Gravity.TOP or Gravity.START
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 fitInsetsTypes = 0
+                preferMinimalPostProcessing = true
                 title = "Dextop External"
             }
             val output = ExternalOutput(mode, display.displayId, manager, frame, surface, phone,

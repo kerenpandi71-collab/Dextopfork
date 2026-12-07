@@ -116,6 +116,9 @@ internal class OverlayLayer(
             fitInsetsTypes = 0
             setFitInsetsIgnoringVisibility(true)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            // Game hint: asks the panel/HWC to skip post-processing (lower display
+            // latency) while the shell is on screen.
+            preferMinimalPostProcessing = true
         }
         params.x = bounds.left
         params.y = bounds.top

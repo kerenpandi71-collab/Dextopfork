@@ -323,6 +323,12 @@ internal class V2WindowView(
             override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
                 if (usesDeckSurface) return
                 val surface = Surface(texture)
+                // A DEFAULT hint (never FIXED_SOURCE): pinning the client surface
+                // made SurfaceFlinger halve the panel rate whenever a frame missed
+                // its deadline.
+                runCatching {
+                    surface.setFrameRate(display?.refreshRate ?: 60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+                }
                 window.surface = surface
                 host.onSurfaceReady(window, surface, width, height)
                 refreshLinuxViewport()
