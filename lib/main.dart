@@ -15,7 +15,6 @@ import 'package:free_dextop/l10n/current_localizations.dart';
 import 'package:free_dextop/native_display_events.dart';
 import 'package:free_dextop/features_page.dart';
 import 'package:free_dextop/release_version.dart';
-import 'package:free_dextop/setup_page.dart';
 import 'package:free_dextop/embedded_binder_setup.dart';
 import 'package:free_dextop/permissions_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';

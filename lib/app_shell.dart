@@ -9,7 +9,6 @@ class DextopApp extends StatefulWidget {
 
 class _DextopAppState extends State<DextopApp> {
   var themeMode = ThemeMode.system;
-  bool? setupCompleted;
   bool? desktopWindow;
 
   /// Shown on an external display (DeX, Dextop's desktop): a window with a title bar
@@ -20,7 +19,6 @@ class _DextopAppState extends State<DextopApp> {
   void initState() {
     super.initState();
     loadThemeMode();
-    loadSetupState();
     loadLaunchContext();
     windowModeSubscription = NativeDisplayEvents.stream
         .where((call) => call.method == 'windowModeChanged')
@@ -47,25 +45,6 @@ class _DextopAppState extends State<DextopApp> {
         DextopExpressive.applyLaunchContext(context);
         // M3E bars read the raw inset, not MediaQuery.
         M3ESafeArea.ignoreTop = externalDisplay;
-      });
-    }
-  }
-
-  Future<void> loadSetupState() async {
-    final preferences = await SharedPreferences.getInstance();
-    final completed = preferences.getBool('setup_completed') ?? false;
-    if (!completed) {
-      // Mark the current gesture guide as known as soon as a fresh 1.1.0+
-      // installation starts. Updated installations already have setup marked
-      // complete, so they remain eligible for the one-time migration guide.
-      await preferences.setBool(
-        'multi_touch_upgrade_notice_acknowledged',
-        true,
-      );
-    }
-    if (mounted) {
-      setState(() {
-        setupCompleted = completed;
       });
     }
   }
@@ -109,12 +88,8 @@ class _DextopAppState extends State<DextopApp> {
         dextopMaterialUiLocalizations,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: setupCompleted == null || desktopWindow == null
+      home: desktopWindow == null
           ? const Scaffold(body: Center(child: M3ELoadingIndicator()))
-          : setupCompleted == false
-          ? DextopSetupPage(
-              onCompleted: () => setState(() => setupCompleted = true),
-            )
           : HomeScreen(
               key: const ValueKey('home'),
               themeMode: themeMode,
