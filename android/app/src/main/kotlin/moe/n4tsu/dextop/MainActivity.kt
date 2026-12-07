@@ -752,6 +752,17 @@ open class MainActivity : FlutterActivity() {
                 "recovery" -> result.success(SessionJournal(this).snapshot())
                 "clearRecovery" -> discardRecovery(result)
                 "openAccessibility" -> openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS, result)
+                "openOverlaySettings" -> {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { startActivity(intent) }
+                        .onSuccess { result.success(null) }
+                        .onFailure { result.error("settings", it.message, null) }
+                }
+                "openBatteryOptimizationSettings" ->
+                    openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, result)
                 "openWirelessDebugging" -> openWirelessDebuggingSettings(result)
                 "openWirelessDebuggingSettingsOnly" -> openSystemWirelessDebuggingSettings(result)
                 "requestEmbeddedNotificationPermission" -> requestEmbeddedNotificationPermission(result)
@@ -931,6 +942,14 @@ open class MainActivity : FlutterActivity() {
             ,"appVersion" to packageInfo.versionName.orEmpty()
             ,"desktopMode" to DesktopEnvironmentRegistry.current().displayName
             ,"defaultWindowManager" to DesktopEnvironmentRegistry.current().defaultWindowManager
+            ,"canDrawOverlays" to (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
+                )
+            ,"ignoringBatteryOptimizations" to (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                    (getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager)
+                        ?.isIgnoringBatteryOptimizations(packageName) == true
+                )
         )
         return status
     }

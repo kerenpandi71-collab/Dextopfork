@@ -5,20 +5,12 @@ class HomeScreen extends StatefulWidget {
     required this.themeMode,
     required this.onThemeModeChanged,
     this.desktopWindow = false,
-    this.linuxOnly = false,
-    this.onStartSetup,
     super.key,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final bool desktopWindow;
-
-  /// Dextop's setup was skipped for Linux only: the desktop features stay locked.
-  final bool linuxOnly;
-
-  /// Opens Dextop's full setup from the Linux-only home.
-  final VoidCallback? onStartSetup;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -366,7 +358,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// GitHub builds only: also offer pre-releases (betas) as updates.
   var receivePreReleases = false;
-  AppUpdateInfo? playUpdateInfo;
   // Product flavors live on the Android side. A Gradle BuildConfig field is
   // not a Dart --define, so String.fromEnvironment would always fall back to
   // GitHub in normal Play builds. Populate this from the native status map.
@@ -399,10 +390,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    if (widget.linuxOnly) {
-      page = 1;
-      desktopSettingsSection = 'about';
-    }
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _initializeDeviceProfile(),
@@ -420,7 +407,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     shortcutActionSubscription = NativeBridge.shortcutActions.listen(
       (_) => _consumeShortcutAction(),
     );
-    AppAnalytics.screen('home');
   }
 
   Future<void> _loadHomeSelections() async {
@@ -568,10 +554,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => loadHomeAppIcons());
     }
     // The desktop cannot start before Dextop's setup: tiles and shortcuts wait for it.
-    if (mounted && !widget.linuxOnly) await _consumeTileAction();
+    if (mounted) await _consumeTileAction();
     if (mounted) {
       homeInitialized = true;
-      if (!widget.linuxOnly) await _consumeShortcutAction();
+      await _consumeShortcutAction();
     }
     if (mounted) await _showMultiTouchUpgradeNoticeIfNeeded();
   }
@@ -743,46 +729,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _checkForUpdates({bool manual = false}) => isPlayDistribution
-      ? _checkPlayStoreUpdate(manual: manual)
-      : _checkLatestGitHubRelease(manual: manual);
-
-  Future<void> _checkPlayStoreUpdate({bool manual = false}) async {
-    if (releaseChecking) return;
-    mutate(() {
-      releaseChecking = true;
-      releaseCheckSucceeded = false;
-      releaseCheckError = null;
-    });
-    try {
-      final info = await InAppUpdate.checkForUpdate();
-      final available =
-          info.updateAvailability == UpdateAvailability.updateAvailable;
-      if (!mounted) return;
-      mutate(() {
-        playUpdateInfo = available ? info : null;
-        latestReleaseVersion = available
-            ? info.availableVersionCode.toString()
-            : null;
-        latestReleaseUrl = null;
-        fetchedReleaseVersion = latestReleaseVersion;
-        releaseCheckedAt = DateTime.now();
-        releaseCheckSucceeded = true;
-      });
-      if (manual && updateAvailable) await _showUpdateDialog();
-    } catch (error) {
-      if (!mounted) return;
-      mutate(() {
-        playUpdateInfo = null;
-        latestReleaseVersion = null;
-        releaseCheckSucceeded = false;
-        releaseCheckError = '$error';
-        releaseCheckedAt = DateTime.now();
-      });
-    } finally {
-      if (mounted) mutate(() => releaseChecking = false);
-    }
-  }
+  Future<void> _checkForUpdates({bool manual = false}) =>
+      _checkLatestGitHubRelease(manual: manual);
 
   Future<void> _showUpdateDialog() async {
     if (!updateAvailable) return;
@@ -796,9 +744,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ? currentLocalizations().playUpdateAvailableTitle
               : l.updateAvailableTitle,
           content: Text(
-            isPlayDistribution
-                ? currentLocalizations().playUpdateAvailableDescription
-                : '${l.currentVersion}: $appVersion\n${l.latestVersion}: $latestReleaseVersion',
+            '${l.currentVersion}: $appVersion\n${l.latestVersion}: $latestReleaseVersion',
           ),
           actions: [
             M3EButton.text(
@@ -813,34 +759,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 },
                 child: Text(l.openOnGitHub),
               ),
-            if (isPlayDistribution && playUpdateInfo != null)
-              M3EButton.filled(
-                onPressed: () async {
-                  Navigator.pop(dialogContext);
-                  await _startPlayStoreUpdate();
-                },
-                child: Text(currentLocalizations().updateNow),
-              ),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _startPlayStoreUpdate() async {
-    final info = playUpdateInfo;
-    if (info == null) return;
-    try {
-      if (info.immediateUpdateAllowed) {
-        await InAppUpdate.performImmediateUpdate();
-      } else if (info.flexibleUpdateAllowed) {
-        await InAppUpdate.startFlexibleUpdate();
-        await InAppUpdate.completeFlexibleUpdate();
-      }
-    } catch (error) {
-      if (!mounted) return;
-      mutate(() => releaseCheckError = '$error');
-    }
   }
 
   static const _preReleasesKey = 'update_receive_prereleases';
@@ -889,7 +811,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _drainShortcutActions() async {
     if (!mounted ||
-        widget.linuxOnly ||
         !homeInitialized ||
         loading ||
         stopping ||
@@ -1112,7 +1033,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         autoMode = value['autoMode'] as String? ?? '';
         carCompanionInstalled = value['carCompanionInstalled'] == true;
         if (!carCompanionInstalled && desktopSettingsSection == 'auto') {
-          desktopSettingsSection = widget.linuxOnly ? 'about' : 'display';
+          desktopSettingsSection = 'display';
         }
         stopping = value['stopping'] == true;
         // Keyboard theme editing changes the native laptop overlay while it
@@ -1151,8 +1072,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _schedulePrivilegeTransition(Map<String, dynamic> value) {
-    // Linux only runs with app permissions: nothing asks for privilege until setup.
-    if (widget.linuxOnly) return;
     if (privilegeTransitionDialogVisible || !mounted) return;
     final required =
         value['externalPrivilegeAuthorizationRequired'] == true ||
@@ -1529,11 +1448,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     label: Text(currentLocalizations().home),
                   ),
                   NavigationRailDestination(
-                    icon: const PenguinIcon(),
-                    selectedIcon: const PenguinIcon(filled: true),
-                    label: Text(
-                      currentLocalizations().nativePlasmaCategoryLinux,
-                    ),
+                    icon: const Icon(Icons.verified_user_outlined),
+                    selectedIcon: const Icon(Icons.verified_user_rounded),
+                    label: Text(currentLocalizations().permissionsTabTitle),
                   ),
                   NavigationRailDestination(
                     icon: _settingsNavigationIcon(M3EIcons.tune_outlined),
@@ -1565,9 +1482,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             label: currentLocalizations().home,
           ),
           M3ENavigationBarDestination(
-            icon: const PenguinIcon(),
-            selectedIcon: const PenguinIcon(filled: true),
-            label: currentLocalizations().nativePlasmaCategoryLinux,
+            icon: const Icon(Icons.verified_user_outlined),
+            selectedIcon: const Icon(Icons.verified_user_rounded),
+            label: currentLocalizations().permissionsTabTitle,
           ),
           M3ENavigationBarDestination(
             icon: const Icon(M3EIcons.tune_outlined),
@@ -1593,24 +1510,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     switchOutCurve: Curves.easeInCubic,
     child: switch (page) {
       0 => overview(),
-      1 => LinuxPage(
-        key: const ValueKey('linux'),
-        onSwitchToPlasmaV2: () => setWindowManager('dextop_book'),
-        // Linux only: privilege comes with Dextop's full setup, started from Home.
-        onSetupPrivilege: widget.linuxOnly ? null : connect,
-        privilegeConnectionLabel: privilegeConnectionLabel,
-      ),
+      1 => PermissionsTab(onRefresh: refresh),
       _ => settings(),
     },
   );
 
   void selectPage(int value) {
     setState(() => page = value);
-    AppAnalytics.screen(switch (value) {
-      0 => 'home',
-      1 => 'linux',
-      _ => 'settings',
-    });
   }
 
   Widget _settingsNavigationIcon(IconData icon) =>

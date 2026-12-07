@@ -20,20 +20,3 @@ target_link_libraries(
     android
     log
 )
-
-# Linux containers run on arm64 devices only.
-if(ANDROID_ABI STREQUAL "arm64-v8a")
-    add_subdirectory(proot)
-    # VirGL GPU acceleration server and the guest socket shim.
-    add_subdirectory(virgl)
-    # Wayland compositor for Linux application windows.
-    add_subdirectory(wayland)
-    # zstd decompressor for .tar.zst root filesystems.
-    add_subdirectory(zstd)
-
-    # Framebuffer-to-Surface copies for Linux windows (loaded by the shell-side service).
-    add_library(dextop_linux SHARED linux_bridge.cpp linux_pty.cpp)
-    target_compile_features(dextop_linux PRIVATE cxx_std_20)
-    target_compile_options(dextop_linux PRIVATE -O3)
-    target_link_libraries(dextop_linux android log)
-endif()

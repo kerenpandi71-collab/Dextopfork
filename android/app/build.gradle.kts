@@ -96,6 +96,10 @@ android {
             // Python caches left by running tool/tests against the bundled guest scripts.
             excludes += "**/__pycache__/**"
             excludes += "**/*.pyc"
+            // BouncyCastle post-quantum Picnic test vectors, unused at runtime.
+            excludes += "org/bouncycastle/pqc/crypto/picnic/lowmcL*.bin.properties"
+            // Apache Tika mime table, unused at runtime.
+            excludes += "org/apache/tika/**"
         }
         // Extract native libraries at install time: the Linux container's
         // proot executables (libproot.so, libproot_loader.so) are run from
@@ -228,52 +232,3 @@ tasks.configureEach {
     }
 }
 
-// The home-screen launcher template for Linux applications (see :linuxshortcut), shipped as an asset.
-val linuxShortcutAssets = layout.buildDirectory.dir("generated/linuxshortcut/assets")
-val copyLinuxShortcutTemplate by tasks.registering(Copy::class) {
-    dependsOn(":linuxshortcut:assembleRelease")
-    from(project(":linuxshortcut").layout.buildDirectory.dir("outputs/apk/release")) {
-        include("*.apk")
-        rename { "linux-shortcut-template.apk" }
-    }
-    into(linuxShortcutAssets)
-}
-android.sourceSets.getByName("main").assets.srcDir(linuxShortcutAssets)
-tasks.named("preBuild") { dependsOn(copyLinuxShortcutTemplate) }
-
-// Share the tested launcher with the Android service instead of maintaining a
-// second embedded copy. Java resources are available in both service modes.
-val macosResources = layout.buildDirectory.dir("generated/macos/resources")
-val approvedMacosArchive = providers.gradleProperty("dextopMacosRuntimeArchive").orNull?.let { file(it) }
-val approvedMacosDigest = providers.gradleProperty("dextopMacosRuntimeSha256").orNull?.trim()?.lowercase()
-val macosSourceLock = rootProject.file("../tool/macos/darling.lock.json")
-val copyMacosLauncher by tasks.registering(Sync::class) {
-    from(rootProject.file("../tool/macos")) { include("launch_app.py", "runtime_archive.py", "asset_catalog_cache.py") }
-    into(macosResources.map { it.dir("moe/n4tsu/dextop/linux/macos") })
-    inputs.property("approvedArchive", approvedMacosArchive?.absolutePath ?: "")
-    inputs.property("approvedDigest", approvedMacosDigest ?: "")
-    inputs.file(macosSourceLock)
-    if (approvedMacosArchive != null) from(approvedMacosArchive) { rename { "runtime.tar.gz" } }
-    doFirst {
-        check((approvedMacosArchive == null) == (approvedMacosDigest == null)) { "Supply both macOS runtime archive and independently approved SHA-256" }
-        if (approvedMacosArchive != null) {
-            check(approvedMacosDigest!!.matches(Regex("[a-f0-9]{64}"))) { "Invalid approved macOS runtime SHA-256" }
-            val digest = MessageDigest.getInstance("SHA-256")
-            approvedMacosArchive.inputStream().use { input ->
-                val buffer = ByteArray(1024 * 1024)
-                while (true) { val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count) }
-            }
-            check(digest.digest().joinToString("") { "%02x".format(it) } == approvedMacosDigest) { "Approved macOS runtime archive digest mismatch" }
-        }
-    }
-    doLast {
-        if (approvedMacosArchive != null) {
-            val lock = groovy.json.JsonSlurper().parse(macosSourceLock) as Map<*, *>
-            File(destinationDir, "runtime-trust.json").writeText(groovy.json.JsonOutput.toJson(mapOf(
-                "sha256" to approvedMacosDigest, "sourceCommit" to lock["commit"], "architecture" to "aarch64"
-            )))
-        }
-    }
-}
-android.sourceSets.getByName("main").resources.srcDir(macosResources)
-tasks.named("preBuild") { dependsOn(copyMacosLauncher) }

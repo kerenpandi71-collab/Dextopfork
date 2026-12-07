@@ -12,18 +12,12 @@ import 'package:free_dextop/expressive/dextop_expressive.dart';
 import 'package:free_dextop/expressive/dextop_widgets.dart';
 import 'package:free_dextop/l10n/app_localizations.dart';
 import 'package:free_dextop/l10n/current_localizations.dart';
-import 'package:free_dextop/analytics_service.dart';
 import 'package:free_dextop/native_display_events.dart';
 import 'package:free_dextop/features_page.dart';
-import 'package:free_dextop/linux_page.dart';
-import 'package:free_dextop/linux/linux_expressive.dart';
-import 'package:free_dextop/linux/macos_feature.dart';
-import 'package:free_dextop/linux/landlock_feature.dart';
-import 'package:free_dextop/penguin_icon.dart';
 import 'package:free_dextop/release_version.dart';
 import 'package:free_dextop/setup_page.dart';
 import 'package:free_dextop/embedded_binder_setup.dart';
-import 'package:in_app_update/in_app_update.dart';
+import 'package:free_dextop/permissions_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -63,6 +57,5 @@ Future<void> main() async {
   if (!preferences.containsKey('keep_awake_during_session')) {
     await preferences.setBool('keep_awake_during_session', true);
   }
-  await AppAnalytics.initialize();
   runApp(const DextopApp());
 }

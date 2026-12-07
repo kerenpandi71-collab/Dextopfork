@@ -3146,4 +3146,59 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get uiFloatingMenuButtonHint =>
       '用手指触摸屏幕时，会显示几秒钟可打开菜单的按钮。可拖到任意位置；在边缘附近松开会吸附到边缘';
+
+  @override
+  String get permissionsTabTitle => '权限';
+
+  @override
+  String get permissionsTabIntro => '授予 Dextop 构建桌面环境所需的设置。';
+
+  @override
+  String get permissionsGranted => '已授予';
+
+  @override
+  String get permissionsNotGranted => '未授予';
+
+  @override
+  String get permissionsActionGrant => '授予';
+
+  @override
+  String get permissionsOpenSettings => '打开设置';
+
+  @override
+  String get permissionsSecureSettingsTitle => '写入安全设置';
+
+  @override
+  String get permissionsSecureSettingsDescription =>
+      '允许 Dextop 修改系统显示设置。请通过 Shizuku 或其他特权提供方授予。';
+
+  @override
+  String get permissionsWirelessDebuggingTitle => '无线调试';
+
+  @override
+  String get permissionsWirelessDebuggingDescription => '用于配对内置特权提供方。';
+
+  @override
+  String get permissionsOverlayTitle => '显示在其他应用上层';
+
+  @override
+  String get permissionsOverlayDescription => '在其他应用之上绘制桌面覆盖层所必需。';
+
+  @override
+  String get permissionsNotificationsTitle => '通知';
+
+  @override
+  String get permissionsNotificationsDescription => '在后台运行时保持桌面会话可见。';
+
+  @override
+  String get permissionsBatteryTitle => '电池优化';
+
+  @override
+  String get permissionsBatteryDescription => '将 Dextop 排除在外，使屏幕关闭后桌面仍能继续运行。';
+
+  @override
+  String get permissionsAccessibilityTitle => '无障碍';
+
+  @override
+  String get permissionsAccessibilityDescription => '打开 Dextop 服务的无障碍设置。';
 }

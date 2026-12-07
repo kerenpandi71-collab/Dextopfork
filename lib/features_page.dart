@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:free_dextop/analytics_service.dart';
 import 'package:free_dextop/expressive/dextop_expressive.dart';
 import 'package:free_dextop/expressive/dextop_widgets.dart';
 import 'package:free_dextop/l10n/current_localizations.dart';
@@ -125,11 +124,6 @@ class _DextopFeaturesPageState extends State<DextopFeaturesPage> {
   @override
   void initState() {
     super.initState();
-    AppAnalytics.screen(
-      widget.launcherOnly
-          ? 'app_launcher'
-          : 'features_${widget.category ?? 'all'}',
-    );
     WidgetsBinding.instance.addPostFrameCallback((_) => load());
     if (widget.category == 'status') {
       metricsTimer = Timer.periodic(

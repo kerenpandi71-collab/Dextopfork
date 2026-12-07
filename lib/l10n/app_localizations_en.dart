@@ -3296,4 +3296,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get uiFloatingMenuButtonHint =>
       'Touching the screen with a finger shows a button that opens the menu for a few seconds. Drag it anywhere; release it near a side to stick it to the edge';
+
+  @override
+  String get permissionsTabTitle => 'Permissions';
+
+  @override
+  String get permissionsTabIntro =>
+      'Grant the settings Dextop needs to build its desktop workspace.';
+
+  @override
+  String get permissionsGranted => 'Granted';
+
+  @override
+  String get permissionsNotGranted => 'Not granted';
+
+  @override
+  String get permissionsActionGrant => 'Grant';
+
+  @override
+  String get permissionsOpenSettings => 'Open settings';
+
+  @override
+  String get permissionsSecureSettingsTitle => 'Write secure settings';
+
+  @override
+  String get permissionsSecureSettingsDescription =>
+      'Lets Dextop change system display settings. Grant it from Shizuku or another privilege provider.';
+
+  @override
+  String get permissionsWirelessDebuggingTitle => 'Wireless debugging';
+
+  @override
+  String get permissionsWirelessDebuggingDescription =>
+      'Used to pair the built-in privilege provider over wireless debugging.';
+
+  @override
+  String get permissionsOverlayTitle => 'Display over other apps';
+
+  @override
+  String get permissionsOverlayDescription =>
+      'Needed to draw the desktop overlay on top of other applications.';
+
+  @override
+  String get permissionsNotificationsTitle => 'Notifications';
+
+  @override
+  String get permissionsNotificationsDescription =>
+      'Keeps the desktop session visible while it runs in the background.';
+
+  @override
+  String get permissionsBatteryTitle => 'Battery optimization';
+
+  @override
+  String get permissionsBatteryDescription =>
+      'Exempt Dextop so the desktop keeps running when the screen turns off.';
+
+  @override
+  String get permissionsAccessibilityTitle => 'Accessibility';
+
+  @override
+  String get permissionsAccessibilityDescription =>
+      'Opens the accessibility settings for Dextop services.';
 }

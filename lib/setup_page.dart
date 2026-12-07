@@ -1,13 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:free_dextop/analytics_service.dart';
 import 'package:free_dextop/expressive/dextop_expressive.dart';
 import 'package:free_dextop/expressive/dextop_widgets.dart';
 import 'package:free_dextop/native_display_events.dart';
 import 'package:free_dextop/l10n/app_localizations.dart';
-import 'package:free_dextop/l10n/inline_text.dart';
-import 'package:free_dextop/penguin_icon.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,14 +12,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class DextopSetupPage extends StatefulWidget {
   const DextopSetupPage({
     required this.onCompleted,
-    this.onLinuxOnly,
     super.key,
   });
 
   final VoidCallback onCompleted;
-
-  /// Skips the Dextop setup and opens the Linux tab in the Android execution mode.
-  final VoidCallback? onLinuxOnly;
 
   @override
   State<DextopSetupPage> createState() => _DextopSetupPageState();
@@ -74,7 +67,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
   @override
   void initState() {
     super.initState();
-    AppAnalytics.screen('initial_setup');
     WidgetsBinding.instance.addObserver(this);
     nativeEvents = NativeDisplayEvents.stream.listen((call) {
       if (call.method == 'shizukuStatusChanged') {
@@ -367,60 +359,7 @@ class _DextopSetupPageState extends State<DextopSetupPage>
   Future<void> complete() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool('setup_completed', true);
-    await preferences.setBool('linux_only_mode', false);
     widget.onCompleted();
-  }
-
-  /// Linux only: no Dextop permissions, so Linux runs with ordinary app permissions.
-  Future<void> openLinuxOnly() async {
-    if (loading) return;
-    final accepted = await M3EDialog.show<bool>(
-      context,
-      dialog: Builder(
-        builder: (dialogContext) => M3EDialog(
-          icon: const Icon(M3EIcons.shield_outlined),
-          title: l.setupPhaseTerms,
-          content: SingleChildScrollView(child: Text(l.setupDisclaimer)),
-          actions: [
-            M3EButton.text(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(l.back),
-            ),
-            M3EButton.filled(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(l.continueLabel),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (accepted != true || !mounted) return;
-    setState(() => loading = true);
-    try {
-      const linux = MethodChannel('app.freedextop/linux');
-      final current = await linux.invokeMethod<String>('executionMode');
-      if (current != 'android') {
-        await linux
-            .invokeMethod<String>('setExecutionMode', {
-              'mode': 'android',
-              'stop': true,
-            })
-            .timeout(const Duration(seconds: 50));
-      }
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setBool('linux_only_mode', true);
-      widget.onLinuxOnly?.call();
-    } on Exception catch (error) {
-      if (!mounted) return;
-      M3ESnackbar.show(
-        context,
-        message: error is PlatformException
-            ? error.message ?? error.code
-            : error.toString(),
-      );
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
   }
 
   /// Material's shared-axis (X) transition: the pages move a short way in
@@ -520,16 +459,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
               icon: const Icon(M3EIcons.arrow_forward_rounded),
               label: Text(l.setupBegin),
             ),
-            if (widget.onLinuxOnly != null) ...[
-              const SizedBox(height: 12),
-              M3EButton.icon(
-                style: M3EButtonStyle.text,
-                enabled: !loading,
-                onPressed: loading ? null : openLinuxOnly,
-                icon: const PenguinIcon(),
-                label: Text(localText(context, 'uiGoToLinuxContainers')),
-              ),
-            ],
           ],
         ),
       ),

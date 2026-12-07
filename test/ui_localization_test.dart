@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:free_dextop/l10n/inline_strings.g.dart';
 import 'package:free_dextop/l10n/inline_text.dart';
-import 'package:free_dextop/linux/linux_expressive.dart';
+import 'package:free_dextop/expressive/dextop_expressive.dart';
 
 void main() {
   test(
@@ -17,8 +17,8 @@ void main() {
         const Locale('pt'),
         const Locale('pt', 'BR'),
       ]) {
-        expect(linuxMaterialUiLocalizations.isSupported(locale), isTrue);
-        final strings = await linuxMaterialUiLocalizations.load(locale);
+        expect(dextopMaterialUiLocalizations.isSupported(locale), isTrue);
+        final strings = await dextopMaterialUiLocalizations.load(locale);
         expect(strings.cancelButtonLabel, isNotEmpty);
         if (locale.languageCode == 'ja') {
           expect(strings.cancelButtonLabel, 'キャンセル');

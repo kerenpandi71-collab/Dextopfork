@@ -117,7 +117,6 @@ class _SamsungDesktopSettingsPageState extends State<SamsungDesktopSettingsPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    AppAnalytics.screen('samsung_desktop_settings');
     load();
   }
 

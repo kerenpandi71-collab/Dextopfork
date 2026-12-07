@@ -1,60 +1,7 @@
 part of 'main.dart';
 
 extension _HomeContent on _HomeScreenState {
-  /// Home while only Linux is set up: an invitation to finish Dextop's setup.
-  Widget linuxOnlyOverview() {
-    final theme = Theme.of(context);
-    return Center(
-      key: const ValueKey('overview-linux-only'),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: const Image(
-                  image: AssetImage('assets/dextop_icon.png'),
-                  width: 112,
-                  height: 112,
-                ),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                localText(context, 'uiSetUpDextop'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                localText(
-                  context,
-                  'uiFinishTheSetupToRunAStandaloneAndroidDesktop',
-                ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 32),
-              M3EButton.filled(
-                size: M3EButtonSize.md,
-                onPressed: widget.onStartSetup,
-                icon: const Icon(M3EIcons.arrow_forward_rounded),
-                label: Text(AppLocalizations.of(context).setupBegin),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget overview() {
-    if (widget.linuxOnly) return linuxOnlyOverview();
     final wide = wideLayout;
     final session = <Widget>[
       heroPanel(),
