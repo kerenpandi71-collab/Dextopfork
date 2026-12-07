@@ -37,8 +37,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
   var statusRequest = 0;
   var shizukuSetupConfirmed = false;
   var providerChoiceShown = false;
-  var gestureDemoOpening = false;
-  var gestureDemoCompleted = false;
   var tutorialStep = 0;
   var accessibilityDisclosureAccepted = false;
   AppLocalizations get l => AppLocalizations.of(context);
@@ -190,26 +188,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
       statusTimer?.cancel();
     }
     if (target == 3 || target == 4) refreshStatus(clearPrevious: true);
-  }
-
-  Future<void> startGestureDemo() async {
-    if (gestureDemoOpening) return;
-    setState(() => gestureDemoOpening = true);
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => GestureDemoFlow(
-          title: l.setupGestureTitle,
-          done: l.done,
-          back: l.back,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    setState(() {
-      gestureDemoOpening = false;
-      gestureDemoCompleted = true;
-    });
   }
 
   Future<void> requestShizuku() async {
@@ -466,7 +444,7 @@ class _DextopSetupPageState extends State<DextopSetupPage>
   }
 
   Widget phasePage() {
-    final steps = isPlayDistribution ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 4, 5];
+    final steps = isPlayDistribution ? [0, 1, 2, 3, 4] : [0, 1, 2, 4];
     final stepPos = (steps.indexOf(page) + 1).clamp(1, steps.length);
     final phaseList = phases();
     return Padding(
@@ -482,7 +460,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
               l.setupPhaseDriver,
               l.setupPhaseAccessibility,
               l.setupPhaseDevice,
-              l.setupPhaseDemo,
             ][page],
             containerColor: Theme.of(context).colorScheme.secondaryContainer,
             contentColor: Theme.of(context).colorScheme.onSecondaryContainer,
@@ -547,7 +524,7 @@ class _DextopSetupPageState extends State<DextopSetupPage>
                           });
                         } else if (page == 2 && !isPlayDistribution) {
                           go(4);
-                        } else if (page == 5) {
+                        } else if (page == 4) {
                           complete();
                         } else {
                           go(page + 1);
@@ -555,11 +532,11 @@ class _DextopSetupPageState extends State<DextopSetupPage>
                       }
                     : null,
                 icon: Icon(
-                  page == 5
+                  page == 4
                       ? M3EIcons.check_rounded
                       : M3EIcons.arrow_forward_rounded,
                 ),
-                label: Text(page == 5 ? l.done : l.continueLabel),
+                label: Text(page == 4 ? l.done : l.continueLabel),
               ),
             ],
           ),
@@ -573,7 +550,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
     3 =>
       !isPlayDistribution ||
           (accessibilityEnabled && accessibilityDisclosureAccepted),
-    5 => gestureDemoCompleted,
     _ => true,
   };
 
@@ -583,7 +559,6 @@ class _DextopSetupPageState extends State<DextopSetupPage>
     shizuku(),
     accessibilitySetup(),
     deviceInfo(),
-    demo(),
   ];
 
   Widget _phaseBadge(
@@ -1028,49 +1003,8 @@ class _DextopSetupPageState extends State<DextopSetupPage>
   Widget info(String label, String value) =>
       DextopKeyValueRow(label: label, value: value);
 
-  Widget demo() => threeFingerPrompt();
-
-  Widget threeFingerPrompt() => SizedBox(
-    width: double.infinity,
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        _phaseBadge(M3EIcons.swipe_right_rounded, alignment: Alignment.center),
-        const SizedBox(height: 24),
-        Text(
-          l.setupGestureTitle,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 12),
-        if (gestureDemoCompleted)
-          DextopStatusPill(
-            label: l.setupGestureReviewed,
-            icon: M3EIcons.check_circle_rounded,
-            containerColor: Theme.of(context).colorScheme.secondaryContainer,
-            contentColor: Theme.of(context).colorScheme.onSecondaryContainer,
-          ),
-        const SizedBox(height: 30),
-        M3EButton.filled(
-          size: M3EButtonSize.md,
-          enabled: !gestureDemoOpening,
-          onPressed: gestureDemoOpening ? null : startGestureDemo,
-          icon: Icon(
-            gestureDemoCompleted
-                ? M3EIcons.replay_rounded
-                : M3EIcons.play_arrow_rounded,
-          ),
-          label: Text(
-            gestureDemoCompleted ? l.setupGestureReview : l.setupGestureStart,
-          ),
-        ),
-      ],
-    ),
-  );
-
   Widget progressDots() => Row(
-    children: (isPlayDistribution ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 4, 5])
+    children: (isPlayDistribution ? [0, 1, 2, 3, 4] : [0, 1, 2, 4])
         .map(
           (index) => AnimatedContainer(
             duration: const Duration(milliseconds: 200),
