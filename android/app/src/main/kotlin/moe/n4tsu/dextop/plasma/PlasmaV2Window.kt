@@ -240,13 +240,22 @@ internal class V2WindowView(
      * than sampled into the host window by TextureView. The transparent TextureView
      * remains the input target, preserving pointer capture and coordinate mapping. */
     private var deckSurface: android.view.SurfaceView? = null
+    private var replacedSurface: Surface? = null
     val usesDeckSurface get() = deckSurface != null
 
+    /**
+     * Switches the window's output from a TextureView sampled into the shell
+     * window to a SurfaceView composed by SurfaceFlinger: the application's
+     * display reaches the panel without the per-frame GPU copy. The transparent
+     * TextureView remains the input target, preserving pointer capture and
+     * coordinate mapping.
+     */
     fun enableAutoDeckSurface() {
-        check(window.steamMode != null)
         if (deckSurface != null) return
         host.onSurfaceDestroyed(window)
-        window.surface?.release()
+        // A display already bound to the old surface (a mid-session maximize) keeps
+        // rendering until the SurfaceView's surface rebinds it; release only then.
+        replacedSurface = window.surface
         window.surface = null
         val output = android.view.SurfaceView(context)
         deckSurface = output
@@ -259,11 +268,15 @@ internal class V2WindowView(
                 window.surface = holder.surface
                 holder.surface.setFrameRate(display?.refreshRate ?: 60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
                 host.onSurfaceReady(window, holder.surface, width, height)
+                replacedSurface?.release()
+                replacedSurface = null
                 android.util.Log.i("DextopPlasmaV2", "Deck SurfaceControl ready id=${window.id} ${width}x$height")
             }
             override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
                 host.onSurfaceDestroyed(window)
                 window.surface = null
+                replacedSurface?.release()
+                replacedSurface = null
             }
         })
         contentFrame.addView(output, 0, LayoutParams(-1, -1))
@@ -340,7 +353,11 @@ internal class V2WindowView(
             }
 
             override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
-                if (usesDeckSurface) return true
+                if (usesDeckSurface) {
+                    replacedSurface?.release()
+                    replacedSurface = null
+                    return true
+                }
                 host.onSurfaceDestroyed(window)
                 window.surface?.release()
                 window.surface = null

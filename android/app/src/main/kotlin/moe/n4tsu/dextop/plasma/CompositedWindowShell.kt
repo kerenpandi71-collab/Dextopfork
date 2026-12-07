@@ -970,6 +970,8 @@ internal abstract class CompositedWindowShell(
         if (autoMode) {
             window.maximized = true
             window.view.titleBar.visibility = View.GONE
+            // Auto panes are always fullscreen: compose them directly.
+            window.view.enableAutoDeckSurface()
         }
         windows += window
         val params = FrameLayout.LayoutParams(frame.width() + grip * 2, frame.height() + grip * 2)
@@ -3189,6 +3191,9 @@ internal abstract class CompositedWindowShell(
             if (window.tile == TileZone.NONE) window.restoreFrame = Rect(window.frame)
             window.maximized = true
             window.tile = TileZone.NONE
+            // Fullscreen windows (games above all) compose directly, without the
+            // TextureView's per-frame GPU copy.
+            window.view.enableAutoDeckSurface()
             animateFrame(window, workAreaFor(window))
         }
         window.view.titleBar.invalidate()
@@ -3203,6 +3208,7 @@ internal abstract class CompositedWindowShell(
                 if (window.tile == TileZone.NONE) window.restoreFrame = Rect(window.frame)
                 window.maximized = true
                 window.tile = TileZone.NONE
+                window.view.enableAutoDeckSurface()
                 animateFrame(window, area)
                 window.view.titleBar.invalidate()
                 syncLinuxWindowState(window)
