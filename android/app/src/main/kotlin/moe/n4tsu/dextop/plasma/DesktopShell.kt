@@ -1,5 +1,7 @@
 package moe.n4tsu.dextop.plasma
 
+import android.view.View
+
 /** A Dextop-owned desktop shell running on the Dextop display (Plasma v1 or v2). */
 internal interface DesktopShell {
     val displayId: Int
@@ -19,4 +21,12 @@ internal interface DesktopShell {
      * panel. Empty: the display is one screen.
      */
     fun setOutputs(outputs: List<android.graphics.Rect>) {}
+}
+
+/** The Alt+Tab switcher, Plasma's or Book's. */
+internal interface TaskSwitcher {
+    var index: Int
+    fun selectedWindow(): ManagedWindow?
+    fun desiredSize(maxWidth: Int): Pair<Int, Int>
+    val view: View
 }

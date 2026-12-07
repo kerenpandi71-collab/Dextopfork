@@ -1,318 +1,509 @@
 package moe.n4tsu.dextop
 
 import android.app.Activity
-import android.appwidget.AppWidgetProviderInfo
-import android.content.ClipData
-import android.content.ClipboardManager
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.SharedPreferences
-import android.graphics.Rect
-import android.graphics.RectF
-import android.graphics.drawable.Drawable
-import android.media.AudioManager
-import android.os.BatteryManager
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.provider.Settings
-import android.util.Log
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
+import android.view.InputEvent
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.PopupWindow
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.findViewTreeLifecycleOwner
-import androidx.lifecycle.findViewTreeViewModelStoreOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.findViewTreeSavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import java.util.concurrent.Executors
-import moe.n4tsu.dextop.plasma.BookChrome
-import moe.n4tsu.dextop.plasma.BookHost
-import moe.n4tsu.dextop.plasma.BookStore
-import moe.n4tsu.dextop.plasma.BookUi
-import moe.n4tsu.dextop.plasma.NotificationCenter
-import moe.n4tsu.dextop.plasma.DextopNotification
-import moe.n4tsu.dextop.plasma.DextopNotificationListener
-import moe.n4tsu.dextop.plasma.Glyph
-import moe.n4tsu.dextop.plasma.LauncherHost
-import moe.n4tsu.dextop.plasma.LeaveAction
-import moe.n4tsu.dextop.plasma.ManagedWindow
-import moe.n4tsu.dextop.plasma.MenuItem
-import moe.n4tsu.dextop.plasma.PanelHost
-import moe.n4tsu.dextop.plasma.PanelTask
-import moe.n4tsu.dextop.plasma.PlasmaApp
-import moe.n4tsu.dextop.plasma.PlasmaAppRepository
-import moe.n4tsu.dextop.plasma.PlasmaSettings
-import moe.n4tsu.dextop.plasma.PlasmaSystemControls
-import moe.n4tsu.dextop.plasma.PlasmaTheme
-import moe.n4tsu.dextop.plasma.TrayItem
-import moe.n4tsu.dextop.plasma.TrayState
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import rikka.shizuku.Shizuku
 
 /**
- * Dextop Book mini: the Book desktop as a standalone Android launcher. The activity
- * fills the host interfaces of [BookUi] with plain Android APIs, so the desktop,
- * taskbar, launcher, shortcuts and widgets work without a Dextop display session.
+ * Standalone Dextop Book Mini launcher: renders a trusted virtual display
+ * (system decorations enabled, so the device's own secondary-home launcher
+ * and taskbar act as the desktop) into a fullscreen SurfaceView, mirroring
+ * Extendroid's DesktopActivity model. A slim toolbar provides Back / Home /
+ * Apps / Keyboard / Exit controls.
  */
-internal class BookMiniActivity : Activity(), PanelHost, LauncherHost, BookHost, BookChrome {
+internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val executor by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
+    private val privileged by lazy { PrivilegedAccess(TAG) }
+    private val dispatcher by lazy { InputDispatcher(privileged) }
 
     private lateinit var root: FrameLayout
-    private lateinit var ui: BookUi
-    private lateinit var appRepository: PlasmaAppRepository
-    private lateinit var systemControls: PlasmaSystemControls
-    private val executor = Executors.newSingleThreadExecutor { Thread(it, "DextopBookMini") }
-    private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
-    private var menuPopup: PopupWindow? = null
-    private var panelPopup: PopupWindow? = null
-    @Volatile private var trayNetwork: PlasmaSystemControls.NetworkStatus? = null
-    @Volatile private var trayPower: PlasmaSystemControls.PowerStatus? = null
+    private lateinit var surfaceView: SurfaceView
+    private lateinit var keySink: EditText
+    private lateinit var statusView: TextView
+    private lateinit var retryView: TextView
+    private lateinit var toolbar: LinearLayout
+    private lateinit var toolbarHandle: TextView
+
+    private var displayId: Int = -1
+    private var attachment: MirrorAttachment? = null
+    private var creating = false
+    private var surfaceReady = false
+    private var contentWidth = 1280
+    private var contentHeight = 720
+    private var contentDensity = 240
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        root = FrameLayout(this)
-        val windowsLayer = View(this)
-        root.addView(windowsLayer)
-        setContentView(root)
-        appRepository = PlasmaAppRepository(this)
-        appRepository.refresh { runOnUiThread { ui.refresh() } }
-        systemControls = PlasmaSystemControls(this) { null }
-        ui = BookUi(this, this, this, this, this, display.displayId)
-        ui.install(root, 0, windowsLayer)
-        refreshTray()
-    }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.attributes.layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
 
-    override fun onDestroy() {
-        ui.destroy()
-        executor.shutdown()
-        super.onDestroy()
+        val metrics = resources.displayMetrics
+        contentWidth = metrics.widthPixels.coerceAtLeast(1280)
+        contentHeight = metrics.heightPixels.coerceAtLeast(720)
+        contentDensity = (160 + metrics.densityDpi / 160f * 24).toInt().coerceIn(160, 320)
+
+        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        surfaceView = SurfaceView(this).apply {
+            holder.addCallback(this@BookMiniActivity)
+            holder.setFixedSize(contentWidth, contentHeight)
+            setOnTouchListener { _, event -> forwardMotion(event) }
+        }
+        root.addView(
+            surfaceView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        keySink = EditText(this).apply {
+            alpha = 0f
+            isFocusable = true
+            isFocusableInTouchMode = true
+            layoutParams = FrameLayout.LayoutParams(1, 1)
+        }
+        root.addView(keySink)
+
+        statusView = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(48, 48, 48, 48)
+            visibility = View.GONE
+        }
+        root.addView(
+            statusView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+
+        retryView = TextView(this).apply {
+            text = "Retry"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setPadding(64, 32, 64, 32)
+            background = pillDrawable(0xFF3D5AFE.toInt())
+            visibility = View.GONE
+            setOnClickListener { retryView.visibility = View.GONE; ensureDisplay() }
+        }
+        root.addView(
+            retryView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+
+        toolbar = buildToolbar()
+        root.addView(
+            toolbar,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        )
+        toolbarHandle = TextView(this).apply {
+            text = "▴"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 24)
+            setOnClickListener { toggleToolbar() }
+        }
+        root.addView(
+            toolbarHandle,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        )
+
+        setContentView(root)
+        hideSystemBars()
+        Shizuku.addRequestPermissionResultListener { _, grantResult ->
+            mainHandler.post {
+                if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    ensureDisplay()
+                } else {
+                    showStatus("Izin Shizuku ditolak. Berikan izin lalu tekan Retry.")
+                    retryView.visibility = View.VISIBLE
+                }
+            }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return
-        ui.place(Rect(0, 0, root.width, root.height))
-        ui.refresh()
-    }
-
-    private fun launchApp(packageName: String) {
-        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        startActivity(intent)
-    }
-
-    private fun csv(key: String) = prefs.getString(key, null).orEmpty()
-        .split(',').filter { it.isNotBlank() }
-
-    private fun editCsv(key: String, transform: (MutableList<String>) -> Unit) {
-        val list = csv(key).toMutableList()
-        transform(list)
-        prefs.edit().putString(key, list.joinToString(",")).apply()
-    }
-
-    private fun dismissPopups() {
-        menuPopup?.dismiss(); menuPopup = null
-        panelPopup?.dismiss(); panelPopup = null
-    }
-
-    private fun showPopup(content: View, anchor: RectF, width: Int, onDismiss: () -> Unit) {
-        dismissPopups()
-        // Compose content inside a PopupWindow has no view tree of its own: lend it
-        // this root's owners, or Compose crashes on attach.
-        val wrapper = FrameLayout(this)
-        wrapper.setViewTreeLifecycleOwner(root.findViewTreeLifecycleOwner())
-        wrapper.setViewTreeSavedStateRegistryOwner(root.findViewTreeSavedStateRegistryOwner())
-        wrapper.setViewTreeViewModelStoreOwner(root.findViewTreeViewModelStoreOwner())
-        wrapper.addView(content)
-        val popup = PopupWindow(wrapper, width, WindowManager.LayoutParams.WRAP_CONTENT, true)
-        popup.isOutsideTouchable = true
-        popup.setBackgroundDrawable(null)
-        popup.elevation = 12f
-        popup.setOnDismissListener { onDismiss() }
-        popup.showAtLocation(root, Gravity.TOP or Gravity.START, anchor.left.toInt(), anchor.bottom.toInt())
-    }
-
-    // region BookChrome
-
-    override fun openBookPanel(kind: String, anchor: RectF) {
-        val content = ui.panelView(kind)
-        if (content == null) {
-            openBookSettings()
-            return
+        if (hasFocus) {
+            hideSystemBars()
+            keySink.requestFocus()
         }
-        if (panelPopup?.isShowing == true) {
-            dismissPopups()
-            return
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (displayId >= 0 && surfaceReady && attachment != null) {
+            executor.execute { attachSurface(surfaceView.holder.surface) }
         }
-        showPopup(content, anchor, root.width.coerceAtMost((520 * resources.displayMetrics.density).toInt())) {
-            panelPopup = null
-            ui.openPanel = null
+    }
+
+    override fun onPause() {
+        super.onPause()
+        val attached = attachment
+        if (displayId >= 0 && attached != null) {
+            executor.execute { attached.detach() }
         }
-        ui.openPanel = kind
     }
 
-    override fun primaryArea() = Rect(0, 0, root.width, root.height)
-    override fun dockCovered() = false
-    override fun notifications(): List<DextopNotification> = NotificationCenter.all()
-    override fun setBookFocus(wanted: Boolean) = Unit
-    override fun grantWidgetBinding() = Unit
-
-    override fun installedContainer(): String? = null
-    override fun desktopContainer(): String? = null
-    override fun linuxDesktop(script: String, onDone: (String?) -> Unit) = onDone(null)
-    override fun openLinuxDesktopItem(name: String) = Unit
-    override fun log(message: String) {
-        Log.i("BookMini", message)
-    }
-
-    // endregion
-
-    // region BookHost
-
-    override val controls: PlasmaSystemControls get() = systemControls
-    override fun background(work: () -> Unit) = executor.execute { runCatching(work).onFailure { log("Book: ${it.message}") } }
-    override fun openBookSettings(page: String?) = ui.openWindow("settings", page)
-    override fun openWidgetGallery() = ui.openWindow("widgets")
-    override fun openSystemSettings(intent: Intent) {
-        dismissPopups()
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-    override fun closePanel() = dismissPopups()
-    override fun launch(packageName: String) = launchApp(packageName)
-    override fun leave(action: LeaveAction) {
-        if (action == LeaveAction.LOGOUT || action == LeaveAction.SHOW_DIALOG) moveTaskToBack(true)
-    }
-    override fun settings(): PlasmaSettings = PlasmaSettings.load(this)
-    override fun applySettings(next: PlasmaSettings) {
-        next.save(this)
-        ui.recolor()
-    }
-    override fun refreshTray() {
+    override fun onDestroy() {
+        super.onDestroy()
         executor.execute {
-            val network = runCatching { systemControls.networkStatus() }.getOrNull()
-            val power = runCatching { systemControls.powerStatus() }.getOrNull()
-            trayNetwork = network
-            trayPower = power
-            runOnUiThread { if (!isDestroyed) ui.refresh() }
+            attachment?.release()
+            attachment = null
         }
-    }
-    override fun apps(): List<PlasmaApp> = appRepository.apps
-    override fun appInfo(packageName: String) = openAppInfo(packageName)
-    override fun pinnedApps(): List<PanelTask> = panelEntries().filter { it.pinned }
-    override fun isPinned(packageName: String) = packageName in csv("pinned")
-    override fun setPinned(packageName: String, pinned: Boolean) {
-        editCsv("pinned") { list ->
-            list.remove(packageName)
-            if (pinned) list += packageName
-        }
-    }
-    override fun openNotification(item: DextopNotification) {
-        dismissPopups()
-        runCatching { DextopNotificationListener.contentIntent(item.key)?.send() }
-    }
-    override fun dismissNotification(item: DextopNotification) {
-        NotificationCenter.remove(item.key)
-        runCatching { DextopNotificationListener.cancel(item.key) }
+        executor.shutdown()
     }
 
-    // endregion
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        surfaceReady = true
+        executor.execute { ensureDisplay() }
+    }
 
-    // region PanelHost
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        surfaceReady = true
+    }
 
-    override val palette get() = PlasmaTheme.breezeDark
-    override val settings: PlasmaSettings get() = PlasmaSettings.load(this)
-    override fun panelEntries(): List<PanelTask> {
-        val pinned = csv("pinned")
-        return pinned.map { packageName ->
-            val app = appRepository.apps.firstOrNull { it.packageName == packageName }
-            PanelTask(packageName, app?.label ?: packageName, app?.icon, emptyList<ManagedWindow>(), true, false)
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        surfaceReady = false
+        val attached = attachment
+        if (displayId >= 0 && attached != null) {
+            executor.execute { attached.detach() }
         }
     }
-    override fun currentDesktop() = 0
-    override fun desktopCount() = 1
-    override fun pagerWindows(desktop: Int): List<Pair<Rect, Boolean>> = emptyList()
-    override fun displaySize() = root.width to root.height
-    override fun tray(): TrayState {
-        val audio = getSystemService(AudioManager::class.java)
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val battery = getSystemService(BatteryManager::class.java)
-        val level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        val charging = battery.isCharging
-        val network = trayNetwork
-        val wifi = network?.transport == PlasmaSystemControls.Transport.WIFI
-        val cellular = network?.transport == PlasmaSystemControls.Transport.CELLULAR
-        return TrayState(
-            volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat(),
-            muted = audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0,
-            battery = (level.takeIf { it > 0 } ?: 100) / 100f,
-            charging = charging,
-            networkConnected = network?.internet == true,
-            networkGlyph = when {
-                network == null -> Glyph.NETWORK
-                network.airplaneMode -> Glyph.AIRPLANE
-                wifi -> Glyph.WIFI
-                cellular -> Glyph.CELLULAR
-                else -> Glyph.NETWORK
-            },
-            networkLevel = network?.wifiLevel ?: network?.cellularLevel ?: 1f,
-            batterySaver = false,
-            cellularVisible = cellular,
-            cellularLevel = network?.cellularLevel ?: 0f,
-            cellularNoService = cellular && (network?.cellularLevel ?: 0f) <= 0f,
-            cellularType = null,
-            wifiConnected = wifi,
+
+    private fun ensureDisplay() {
+        if (creating) return
+        if (!privileged.isAvailable()) {
+            runCatching { Shizuku.requestPermission(REQUEST_CODE) }
+                .onFailure {
+                    showStatus("Akses istimewa belum tersedia. Install Shizuku lalu mulai layannya.")
+                    retryView.visibility = View.VISIBLE
+                }
+            return
+        }
+        if (displayId >= 0) {
+            if (surfaceReady) attachSurface(surfaceView.holder.surface)
+            return
+        }
+        creating = true
+        runCatching {
+            val platform = VirtualDisplayPlatform.inspect()
+            val service = privileged.service("display", VirtualDisplayPlatform.MANAGER_INTERFACE)
+            val surface = surfaceView.holder.surface
+            val attached = attachment
+            if (attached != null) {
+                attached.update(
+                    MirrorAttachRequest(
+                        displayId = displayId,
+                        host = null,
+                        destinationSurface = surface,
+                        hostWidth = contentWidth,
+                        hostHeight = contentHeight,
+                        contentWidth = contentWidth,
+                        contentHeight = contentHeight,
+                        contentDensity = contentDensity
+                    )
+                )
+            } else {
+                val owned = platform.openOwned(
+                    this,
+                    service,
+                    surface,
+                    contentWidth,
+                    contentHeight,
+                    contentDensity,
+                    decorations = true,
+                    publicDisplay = true,
+                    name = "Dextop Book Mini"
+                )
+                displayId = owned.displayId
+                attachment = owned.attachment
+            }
+        }.onSuccess {
+            creating = false
+            statusView.visibility = View.GONE
+            retryView.visibility = View.GONE
+            startHome()
+        }.onFailure { error ->
+            creating = false
+            showStatus("Gagal membuat display: ${error.message ?: error.javaClass.simpleName}")
+            retryView.visibility = View.VISIBLE
+        }
+    }
+
+    private fun attachSurface(surface: Surface?) {
+        val attached = attachment ?: return
+        if (surface == null || !surface.isValid) return
+        attached.update(
+            MirrorAttachRequest(
+                displayId = displayId,
+                host = null,
+                destinationSurface = surface,
+                hostWidth = contentWidth,
+                hostHeight = contentHeight,
+                contentWidth = contentWidth,
+                contentHeight = contentHeight,
+                contentDensity = contentDensity
+            )
         )
     }
-    override fun onLauncherClicked(anchor: RectF) {
-        ui.launcherOpen = true
-    }
-    override fun onTaskClicked(entry: PanelTask, anchor: RectF) = launchApp(entry.packageName)
-    override fun onTaskMiddleClicked(entry: PanelTask) = Unit
-    override fun onTaskContextMenu(entry: PanelTask, anchor: RectF) = Unit
-    override fun onTaskHover(entry: PanelTask?, anchor: RectF?) = Unit
-    override fun onDesktopClicked(index: Int) = Unit
-    override fun onDesktopScroll(delta: Int) = Unit
-    override fun onTrayClicked(item: TrayItem, anchor: RectF) {
-        if (item == TrayItem.VOLUME) openBookPanel("quick", anchor) else openBookPanel("tray", anchor)
-    }
-    override fun onClockClicked(anchor: RectF) = openBookPanel("clock", anchor)
-    override fun onShowDesktopClicked() {
-        moveTaskToBack(true)
-    }
-    override fun onPanelContextMenu(rawX: Float, rawY: Float) = Unit
 
-    // endregion
-
-    // region LauncherHost
-
-    override fun favorites(): List<String> = csv("favorites")
-    override fun recent(): List<String> = csv("recent")
-    override fun isFavorite(packageName: String) = packageName in csv("favorites")
-    override fun setFavorite(packageName: String, favorite: Boolean) {
-        editCsv("favorites") { list ->
-            list.remove(packageName)
-            if (favorite) list += packageName
+    private fun startHome() {
+        if (displayId < 0) return
+        executor.execute {
+            privileged.execute(
+                "am", "start", "--display", displayId.toString(),
+                "-a", Intent.ACTION_MAIN,
+                "-c", Intent.CATEGORY_SECONDARY_HOME,
+                "-f", "0x10000000"
+            )
         }
     }
-    override fun openAppInfo(packageName: String) {
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-            .setData(android.net.Uri.fromParts("package", packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-    override fun showMenu(items: List<MenuItem>, rawX: Float, rawY: Float) {
-        val content = ui.menuView(items) { dismissPopups() }
-        showPopup(content, RectF(rawX, rawY, rawX, rawY),
-            (260 * resources.displayMetrics.density).toInt()) { menuPopup = null }
-    }
-    override fun dismissPopup() = dismissPopups()
-    override fun openDesktopSettings() = ui.openWindow("settings")
-    override fun copyToClipboard(text: String) {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Dextop", text))
+
+    private fun launch(component: android.content.ComponentName) {
+        if (displayId < 0) return
+        executor.execute {
+            val intent = Intent(Intent.ACTION_MAIN)
+                .setComponent(component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val options = android.app.ActivityOptions.makeBasic()
+            options.launchDisplayId = displayId
+            runCatching {
+                val method = android.app.ActivityOptions::class.java.getMethod(
+                    "setLaunchWindowingMode",
+                    Int::class.javaPrimitiveType
+                )
+                method.invoke(options, 5)
+            }
+            val sent = runCatching { startActivity(intent, options.toBundle()) }
+            if (sent.isFailure) {
+                privileged.execute(
+                    "am", "start", "--display", displayId.toString(),
+                    "-n", component.flattenToString(),
+                    "-f", "0x10000000"
+                )
+            }
+        }
     }
 
-    // endregion
+    private fun pickApp() {
+        if (displayId < 0) return
+        val self = packageName
+        val launchables = packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        )
+            .filter { it.activityInfo.packageName != self }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+        if (launchables.isEmpty()) return
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 16, 16, 16)
+        }
+        val dialogRef = arrayOfNulls<AlertDialog>(1)
+        launchables.forEach { info ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(24, 20, 24, 20)
+                isClickable = true
+            }
+            val icon = android.widget.ImageView(this).apply {
+                setImageDrawable(info.loadIcon(packageManager))
+                layoutParams = LinearLayout.LayoutParams(96, 96)
+            }
+            val label = TextView(this).apply {
+                text = info.loadLabel(packageManager).toString()
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                setPadding(32, 0, 0, 0)
+            }
+            row.addView(icon)
+            row.addView(label)
+            row.setOnClickListener {
+                dialogRef[0]?.dismiss()
+                launch(android.content.ComponentName(
+                    info.activityInfo.packageName,
+                    info.activityInfo.name
+                ))
+            }
+            container.addView(row)
+        }
+        val scroll = ScrollView(this).apply { addView(container) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Pilih aplikasi")
+            .setView(scroll)
+            .setNegativeButton("Tutup", null)
+            .create()
+        dialogRef[0] = dialog
+        dialog.show()
+    }
+
+    private fun toggleKeyboard() {
+        keySink.requestFocus()
+        val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        imm?.toggleSoftInput(
+            android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT, 0
+        )
+    }
+
+    private fun confirmExit() {
+        AlertDialog.Builder(this)
+            .setTitle("Keluar Dextop Book Mini?")
+            .setPositiveButton("Keluar") { _, _ ->
+                executor.execute {
+                    attachment?.release()
+                    attachment = null
+                    displayId = -1
+                }
+                moveTaskToBack(true)
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun toggleToolbar() {
+        toolbar.visibility = if (toolbar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+    }
+
+    private fun tapKey(keyCode: Int) {
+        val down = KeyEvent(KeyEvent.ACTION_DOWN, keyCode)
+        val up = KeyEvent(KeyEvent.ACTION_UP, keyCode)
+        if (displayId < 0) return
+        executor.execute {
+            dispatcher.send(down, displayId, waitForResult = false)
+            dispatcher.send(up, displayId, waitForResult = false)
+        }
+    }
+
+    private fun forwardMotion(event: MotionEvent): Boolean {
+        if (displayId < 0) return false
+        val surface = surfaceView.holder.surface
+        if (surface == null || !surface.isValid) return false
+        val holderWidth = surfaceView.width.toFloat().coerceAtLeast(1f)
+        val holderHeight = surfaceView.height.toFloat().coerceAtLeast(1f)
+        val scaleX = contentWidth / holderWidth
+        val scaleY = contentHeight / holderHeight
+        val scaled = MotionEvent.obtain(event)
+        val matrix = android.graphics.Matrix()
+        matrix.setScale(scaleX, scaleY)
+        scaled.transform(matrix)
+        scaled.source = event.source
+        val sent = dispatcher.send(scaled, displayId, waitForResult = false)
+        scaled.recycle()
+        return sent
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_BACK,
+            KeyEvent.KEYCODE_VOLUME_UP,
+            KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_VOLUME_MUTE,
+            KeyEvent.KEYCODE_POWER -> return super.dispatchKeyEvent(event)
+        }
+        if (displayId < 0) return super.dispatchKeyEvent(event)
+        val copy = KeyEvent(event)
+        val sent = dispatcher.send(copy, displayId, waitForResult = false)
+        return sent || super.dispatchKeyEvent(event)
+    }
+
+    override fun onBackPressed() {
+        tapKey(KeyEvent.KEYCODE_BACK)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        hideSystemBars()
+    }
+
+    private fun hideSystemBars() {
+        val controller = window.insetsController ?: return
+        controller.hide(WindowInsets.Type.systemBars())
+        controller.systemBarsBehavior =
+            android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+
+    private fun showStatus(message: String) {
+        statusView.text = message
+        statusView.visibility = View.VISIBLE
+    }
+
+    private fun toolbarButton(label: String): TextView {
+        return TextView(this).apply {
+            text = label
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(28, 20, 28, 20)
+        }
+    }
+
+    private fun buildToolbar(): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(0xCC1B1B1F.toInt())
+            visibility = View.VISIBLE
+            addView(toolbarButton("‹ Back").apply { setOnClickListener { tapKey(KeyEvent.KEYCODE_BACK) } })
+            addView(toolbarButton("Home").apply { setOnClickListener { startHome() } })
+            addView(toolbarButton("Apps").apply { setOnClickListener { pickApp() } })
+            addView(toolbarButton("Keyboard").apply { setOnClickListener { toggleKeyboard() } })
+            addView(toolbarButton("Exit").apply { setOnClickListener { confirmExit() } })
+        }
+    }
+
+    private fun pillDrawable(color: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 48f
+            setColor(color)
+        }
+    }
 
     companion object {
-        private const val PREFS = "dextop_plasma"
+        private const val TAG = "DextopBookMini"
+        private const val REQUEST_CODE = 20260
     }
 }

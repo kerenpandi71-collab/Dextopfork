@@ -77,16 +77,10 @@ internal abstract class CompositedWindowShell(
     /** See DesktopEnvironment.privateApplicationDisplays. */
     private val privateAppDisplays: Boolean = false,
     private val autoMode: Boolean,
-    /** Dextop Book: Material 3 Expressive chrome (see Book.kt) instead of Plasma's. */
-    private val book: Boolean = false,
-) : DesktopShell, V2WindowHost, PanelHost, LauncherHost, AutoUiHost, BookHost, BookChrome {
+) : DesktopShell, V2WindowHost, PanelHost, LauncherHost, AutoUiHost {
 
     companion object {
         private const val TAG = "DextopPlasmaV2"
-        /** Material 3 motion curves for Book. */
-        private val BOOK_EMPHASIZED = android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)
-        private val BOOK_DECELERATE = android.view.animation.PathInterpolator(.05f, .7f, .1f, 1f)
-        private val BOOK_ACCELERATE = android.view.animation.PathInterpolator(.3f, 0f, .8f, .15f)
         private const val PREFS = "dextop_plasma"
         private const val POLL_INTERVAL_MS = 500L
         /** A minimized window's scale at its taskbar icon. */
@@ -214,11 +208,6 @@ internal abstract class CompositedWindowShell(
         val audio = service.getSystemService(AudioManager::class.java)
         val level = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() /
             audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        bookUi?.let { ui ->
-            ui.showVolume(level, audio.isStreamMute(AudioManager.STREAM_MUSIC))
-            refreshTray()
-            return
-        }
         val label = volumeOsd ?: android.widget.TextView(displayContext).apply {
             gravity = Gravity.CENTER
             textSize = 18f
@@ -267,7 +256,6 @@ internal abstract class CompositedWindowShell(
         return true
     }
     private fun resolveAutoPalette(): PlasmaPalette {
-        if (book) return BookTheme.palette(service, settings)
         if (!autoMode) return PlasmaTheme.resolve(service, settings)
         val scheme = service.getSharedPreferences("dextop_auto_ui", Context.MODE_PRIVATE).getString("theme","system") ?: "system"
         return PlasmaTheme.resolve(service, settings.copy(colorScheme=scheme))
@@ -464,7 +452,7 @@ internal abstract class CompositedWindowShell(
     }
 
     override val windowShadows get() = !autoMode
-    override fun windowCornerRadius(): Float = if (autoMode) autoUi?.cornerRadius() ?: -1f else if (book) dp(16).toFloat() else -1f
+    override fun windowCornerRadius(): Float = if (autoMode) autoUi?.cornerRadius() ?: -1f else -1f
     override fun hasBackButton(window: V2Window): Boolean =
         !autoMode && window.linuxContainer == null && window.steamMode == null && window.displayId >= 0
 
@@ -481,46 +469,6 @@ internal abstract class CompositedWindowShell(
         listOf(150L, 450L).forEach { delay -> handler.postDelayed({ if (running) onWindowsChanged() }, delay) }
     }
 
-    /** Book: two windows split side by side drop their shadows; one tiled window alone keeps its own. */
-    override fun flatWindow(window: V2Window): Boolean {
-        if (!book || !isShown(window)) return false
-        val partner = when (window.tile) {
-            TileZone.LEFT -> TileZone.RIGHT
-            TileZone.RIGHT -> TileZone.LEFT
-            else -> return false
-        }
-        val output = outputOf(window.frame)
-        return windows.any { it !== window && isShown(it) && it.tile == partner && outputOf(it.frame) == output }
-    }
-    /**
-     * Book's corners: square where the window meets its screen's work-area edges on both sides of
-     * the corner (maximized: all four; split left: the outer two), round elsewhere.
-     */
-    override fun windowCorners(window: V2Window): FloatArray? {
-        if (!book) return null
-        val round = dp(16).toFloat()
-        if (window.linuxFullscreen) return FloatArray(4)
-        if (window.maximized) return FloatArray(4)
-        // From the tile, not the frame, so the corners do not flicker while the frame animates.
-        val (top, left, bottom, right) = when (window.tile) {
-            TileZone.LEFT -> listOf(true, true, true, false)
-            TileZone.RIGHT -> listOf(true, false, true, true)
-            TileZone.TOP -> listOf(true, true, false, true)
-            TileZone.BOTTOM -> listOf(false, true, true, true)
-            TileZone.TOP_LEFT -> listOf(true, true, false, false)
-            TileZone.TOP_RIGHT -> listOf(true, false, false, true)
-            TileZone.BOTTOM_LEFT -> listOf(false, true, true, false)
-            TileZone.BOTTOM_RIGHT -> listOf(false, false, true, true)
-            TileZone.MAXIMIZE -> listOf(true, true, true, true)
-            TileZone.NONE -> return floatArrayOf(round, round, round, round)
-        }
-        fun corner(a: Boolean, b: Boolean) = if (a && b) 0f else round
-        return floatArrayOf(corner(top, left), corner(top, right), corner(bottom, right), corner(bottom, left))
-    }
-
-    override fun windowCornerRadius(window: V2Window): Float =
-        if (book && (window.maximized || window.tile != TileZone.NONE || window.linuxFullscreen)) 0f else windowCornerRadius()
-    override val bookStyle get() = book
     override val autoControls get() = systemControls
     private val packagesChanged = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -695,22 +643,17 @@ internal abstract class CompositedWindowShell(
     private var lastHotCornerAt = 0L
 
     private fun dp(value: Int) = layer.dp(value)
-    private val shellTitle get() = if (autoMode) "Dextop Auto" else if (book) "Dextop Book" else "Dextop Plasma v2"
-    private val titleHeight get() = if (autoMode) 0 else if (book) dp(40) else dp(30)
-    /** Book's status bar and dock (Compose); null for Plasma and Auto. */
-    private var bookUi: BookUi? = null
-
-    /** The top of the panel (or Book's dock) as it is now. */
-    private fun chromeBottom(): Int = bookUi?.let { height - it.bottomInset }
-        ?: (height - panel.thickness - 2 * (panel.floatMargin * panelFloat).roundToInt())
+    private val shellTitle get() = if (autoMode) "Dextop Auto" else "Dextop Plasma v2"
+    private val titleHeight get() = if (autoMode) 0 else dp(30)
     private val grip get() = if (autoMode) 0 else dp(7)
+
+    /** The top of the panel as it is now. */
+    private fun chromeBottom(): Int = height - panel.thickness - 2 * (panel.floatMargin * panelFloat).roundToInt()
     // endregion
 
     private fun invalidateDesktopPanel() {
         if (::root.isInitialized) updateShellFocus()
-        if (book) windows.forEach { it.view.refreshElevation(it.id == activeId) }
         if (::panel.isInitialized) panel.invalidate()
-        bookUi?.refresh()
         // Auto's task bar shows the same titles and icons.
         if (autoMode) autoUi?.updateTasks()
     }
@@ -787,7 +730,6 @@ internal abstract class CompositedWindowShell(
         inputExecutor.shutdown()
         systemExecutor.shutdown()
         runCatching { service.unregisterReceiver(trayReceiver) }
-        bookUi?.destroy()
         layer.clear()
         appRepository.shutdown()
         host.log("Plasma v2 compositor stopped display=$displayId")
@@ -800,7 +742,6 @@ internal abstract class CompositedWindowShell(
         layer.show(root, Rect(0, 0, width, height), focusable = shellFocusable, title = shellTitle)
         if (autoMode) root.setBackgroundColor(AutoColors(palette).background) else wallpaper.refresh()
         layoutPanel()
-        bookUi?.place(primaryOutput())
         syncLinuxDisplays(force = true)
         if (autoMode) { handler.post { layoutAutoWorkspace() }; return }
         windows.forEach { window ->
@@ -823,7 +764,6 @@ internal abstract class CompositedWindowShell(
         val previousDesktops = settings.virtualDesktops
         settings = PlasmaSettings.load(service)
         palette = resolveAutoPalette()
-        bookUi?.recolor()
         if (settings.virtualDesktops < previousDesktops) {
             val last = settings.virtualDesktops - 1
             windows.filter { it.desktop > last }.forEach { it.desktop = last }
@@ -931,13 +871,7 @@ internal abstract class CompositedWindowShell(
         panelFloat = if (settings.floatingPanel) 1f else 0f
         panelFloatTarget = panelFloat
         panel.floatFraction = panelFloat
-        // Book keeps the panel model (task list, icons) but shows its own status bar and dock.
-        if (book) BookUi(displayContext, this, this, this, this, displayId).also { ui ->
-            bookUi = ui
-            ui.install(root, root.indexOfChild(wallpaper) + 1, windowsLayer)
-            ui.onInsetsChanged = { relayoutBookInsets() }
-        }
-        else root.addView(panel, FrameLayout.LayoutParams(-1, panel.thickness + panel.floatMargin * 2, Gravity.BOTTOM))
+        root.addView(panel, FrameLayout.LayoutParams(-1, panel.thickness + panel.floatMargin * 2, Gravity.BOTTOM))
         // Desktop chrome stays behind transient menus and Linux popups.
         popupLayer.bringToFront()
         linuxPopupLayer.bringToFront()
@@ -980,13 +914,13 @@ internal abstract class CompositedWindowShell(
         windowsLayer.addView(window.view, params)
         window.view.x = (frame.left - grip).toFloat()
         window.view.y = (frame.top - grip).toFloat()
-        // KWin "Scale" open effect, with live content; Book's is Material's emphasized decelerate.
+        // KWin "Scale" open effect, with live content.
         window.view.alpha = 0f
-        window.view.scaleX = if (book) .92f else .86f
-        window.view.scaleY = if (book) .92f else .86f
+        window.view.scaleX = .86f
+        window.view.scaleY = .86f
         window.view.animate().alpha(1f).scaleX(1f).scaleY(1f)
-            .setDuration(settings.duration(if (book) 320L else PlasmaTheme.LONG_MS + 60))
-            .setInterpolator(if (book) BOOK_DECELERATE else PlasmaTheme.outCubic).start()
+            .setDuration(settings.duration(PlasmaTheme.LONG_MS + 60))
+            .setInterpolator(PlasmaTheme.outCubic).start()
         activate(window)
         return window
     }
@@ -1266,9 +1200,9 @@ internal abstract class CompositedWindowShell(
             if (workspace.primary==null) autoUi?.showHome()
         }
         if (activeId == window.id) activeId = windows.filter { isShown(it) }.maxByOrNull { it.lastActivated }?.id ?: -1
-        window.view.animate().alpha(0f).scaleX(if (book) .94f else .85f).scaleY(if (book) .94f else .85f)
-            .setDuration(settings.duration(if (book) 200L else PlasmaTheme.LONG_MS))
-            .setInterpolator(if (book) BOOK_ACCELERATE else PlasmaTheme.inCubic)
+        window.view.animate().alpha(0f).scaleX(.85f).scaleY(.85f)
+            .setDuration(settings.duration(PlasmaTheme.LONG_MS))
+            .setInterpolator(PlasmaTheme.inCubic)
             .withEndAction { removeWindowView(window) }
             .start()
         updatePanelFloat()
@@ -1452,7 +1386,7 @@ internal abstract class CompositedWindowShell(
         }
     }
 
-    override fun openNotification(item: DextopNotification) {
+    fun openNotification(item: DextopNotification) {
         dismissPopup()
         if (item.linux) {
             val (containerId, key) = item.key.removePrefix("linux:").split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
@@ -1465,7 +1399,7 @@ internal abstract class CompositedWindowShell(
         }
     }
 
-    override fun dismissNotification(item: DextopNotification) {
+    fun dismissNotification(item: DextopNotification) {
         if (item.linux) {
             val (containerId, key) = item.key.removePrefix("linux:").split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             LinuxContainerClient.service()?.runCatching { notificationAction(containerId, key, "dismiss") }
@@ -1583,7 +1517,6 @@ internal abstract class CompositedWindowShell(
         if (!linuxEnabled()) {
             host.log("Plasma v2 Linux applications: Linux is not set up")
             linuxApps = emptyList()
-            desktopContainerId = null
             return
         }
         if (!LinuxContainerClient.privilegeAvailable(service)) {
@@ -1619,8 +1552,6 @@ internal abstract class CompositedWindowShell(
             val selected = LinuxAppContainers.select(installed.map { it.getString("id") }, preferred)
             val shown = installed.filter { it.optString("id") == selected }.take(1)
 
-            desktopContainerId = (shown.firstOrNull { it.optString("id") == preferred } ?: shown.firstOrNull())?.getString("id")
-            BookStore.pruneLinuxDesktopCache(service, installed.map { it.getString("id") }.toSet())
             val listing = JSONArray()
             shown.forEach { container ->
                 val id = container.getString("id")
@@ -1632,7 +1563,6 @@ internal abstract class CompositedWindowShell(
             linuxAppsFrom(listing, resources, fallback)
         }, { apps ->
             linuxApps = apps
-            bookUi?.refreshLinuxDesktop()
             linuxAppsRetries = 0
             kickoff?.appsChanged()
             if (resumeWindows) prewarmLinux()
@@ -2304,7 +2234,7 @@ internal abstract class CompositedWindowShell(
             window.view.refreshLinuxViewport()
         }
         if (window.linuxFullscreen) return
-        if (resizing === window || moving === window || bookFrameAnimators.containsKey(window.id)) return
+        if (resizing === window || moving === window) return
         if (window.maximized || window.tile != TileZone.NONE) {
             if (bounds.width() != window.clientWidth() || bounds.height() != window.clientHeight(titleHeight)) syncLinuxWindow(window)
             return
@@ -2545,8 +2475,7 @@ internal abstract class CompositedWindowShell(
         }
     }
 
-    private fun captureBlockedByShell(): Boolean = overviewActive || popup != null || switcher != null ||
-        bookUi?.launcherOpen == true || bookUi?.openPanel != null
+    private fun captureBlockedByShell(): Boolean = overviewActive || popup != null || switcher != null
 
     /** Mirroring the desktop must capture its physical mouse only for an explicit game grab. */
     fun hostPointerCaptureRequested(): Boolean {
@@ -2838,8 +2767,7 @@ internal abstract class CompositedWindowShell(
     override fun setOutputs(outputs: List<Rect>) {
         this.outputs = outputs.map(::Rect)
         if (!running || autoMode) return
-        bookUi?.place(primaryOutput())
-        if (bookUi == null) layoutPanel()
+        layoutPanel()
         wallpaper.refresh()
         // Every window stays on its screen: maximized, tiled and full-screen ones fill it again.
         windows.forEach { window ->
@@ -2853,13 +2781,10 @@ internal abstract class CompositedWindowShell(
         updatePanelFloat(force = true)
     }
 
-    /** [output] less the panel (or Book's bars), which only the first screen has. */
+    /** [output] less the panel, which only the first screen has. */
     private fun workAreaOf(output: Rect): Rect {
         val primary = output == primaryOutput()
-        return bookUi?.let {
-            val top = output.top + if (primary) it.topInset else 0
-            Rect(output.left, top, output.right, (output.bottom - if (primary) it.bottomInset else 0).coerceAtLeast(top + 1))
-        } ?: Rect(output.left, output.top, output.right, (output.bottom - if (primary) panel.thickness else 0).coerceAtLeast(output.top + 1))
+        return Rect(output.left, output.top, output.right, (output.bottom - if (primary) panel.thickness else 0).coerceAtLeast(output.top + 1))
     }
 
     private fun workArea(): Rect = if (autoMode) {
@@ -2963,7 +2888,6 @@ internal abstract class CompositedWindowShell(
 
     /** Animates live window content between two frames, then resizes the application display. */
     private fun animateFrame(window: V2Window, target: Rect) {
-        if (book) { animateBookFrame(window, target); return }
         val from = Rect(window.frame)
         val to = Rect(target)
         val duration = settings.duration(PlasmaTheme.LONG_MS + 60)
@@ -2994,49 +2918,6 @@ internal abstract class CompositedWindowShell(
     }
     // endregion
 
-    private val bookFrameAnimators = HashMap<Int, ValueAnimator>()
-
-    /**
-     * Book's maximize, restore, snap and double-click: the frame itself (title bar, corners and
-     * live content) grows or shrinks every frame along Material's emphasized curve; the
-     * application display takes the final size when it lands.
-     */
-    private fun animateBookFrame(window: V2Window, target: Rect) {
-        val to = Rect(target)
-        val from = Rect(window.frame)
-        bookFrameAnimators.remove(window.id)?.cancel()
-        val duration = settings.duration(360L)
-        if (duration <= 0L || from.isEmpty) {
-            setFrame(window, to, resizeDisplay = true)
-            return
-        }
-        val step = Rect()
-        bookFrameAnimators[window.id] = ValueAnimator.ofFloat(0f, 1f).apply {
-            this.duration = duration
-            interpolator = BOOK_EMPHASIZED
-            addUpdateListener {
-                val t = it.animatedValue as Float
-                step.set(
-                    (from.left + (to.left - from.left) * t).roundToInt(),
-                    (from.top + (to.top - from.top) * t).roundToInt(),
-                    (from.right + (to.right - from.right) * t).roundToInt(),
-                    (from.bottom + (to.bottom - from.bottom) * t).roundToInt(),
-                )
-                setFrame(window, step, resizeDisplay = false)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-                override fun onAnimationCancel(animation: Animator) { cancelled = true }
-                override fun onAnimationEnd(animation: Animator) {
-                    if (bookFrameAnimators[window.id] === animation) bookFrameAnimators.remove(window.id)
-                    if (cancelled) return
-                    setFrame(window, to, resizeDisplay = true)
-                    updatePanelFloat()
-                }
-            })
-            start()
-        }
-    }
 
     // region V2WindowHost
     override fun isActive(window: V2Window) = window.id == activeId
@@ -3088,7 +2969,6 @@ internal abstract class CompositedWindowShell(
             val restore = window.restoreFrame ?: smartPlacement()
             val ratio = ((rawX - window.frame.left) / window.frame.width().coerceAtLeast(1)).coerceIn(0f, 1f)
             val left = (rawX - restore.width() * ratio).roundToInt()
-            bookFrameAnimators.remove(window.id)?.cancel()
             window.maximized = false
             window.tile = TileZone.NONE
             window.restoreFrame = null
@@ -3264,8 +3144,8 @@ internal abstract class CompositedWindowShell(
             .x(targetX - view.width * scale / 2f)
             .y(targetY - view.height * scale / 2f)
             .scaleX(scale).scaleY(scale).alpha(0f)
-            .setDuration(settings.duration(if (book) 300L else PlasmaTheme.LONG_MS + 120))
-            .setInterpolator(if (book) BOOK_EMPHASIZED else PlasmaTheme.inOutCubic)
+            .setDuration(settings.duration(PlasmaTheme.LONG_MS + 120))
+            .setInterpolator(PlasmaTheme.inOutCubic)
             .withEndAction { if (window.minimized) view.visibility = View.INVISIBLE }
             .start()
         if (activeId == window.id) {
@@ -3285,7 +3165,6 @@ internal abstract class CompositedWindowShell(
         val key = taskKey(window)
         val icon = when {
             autoMode -> null
-            book -> bookUi?.iconRect(key)
             else -> panel.taskIconRect(key)
         }
         val parent = window.view.parent as? View ?: root
@@ -3315,8 +3194,8 @@ internal abstract class CompositedWindowShell(
         view.animate()
             .x((window.frame.left - grip).toFloat()).y((window.frame.top - grip).toFloat())
             .scaleX(1f).scaleY(1f).alpha(1f)
-            .setDuration(settings.duration(if (book) 340L else PlasmaTheme.LONG_MS + 80))
-            .setInterpolator(if (book) BOOK_DECELERATE else PlasmaTheme.outCubic)
+            .setDuration(settings.duration(PlasmaTheme.LONG_MS + 80))
+            .setInterpolator(PlasmaTheme.outCubic)
             .start()
         activate(window)
     }
@@ -3644,7 +3523,7 @@ internal abstract class CompositedWindowShell(
 
     // region panel host
     private fun layoutPanel() {
-        if (autoMode || book) return
+        if (autoMode) return
         val margin = (panel.floatMargin * panelFloat).roundToInt()
         val params = panel.layoutParams as FrameLayout.LayoutParams
         val wanted = panel.thickness + margin * 2
@@ -3666,10 +3545,6 @@ internal abstract class CompositedWindowShell(
     private fun updatePanelFloat(force: Boolean = false) {
         if (!running) return
         if (autoMode) return
-        bookUi?.let { ui ->
-            ui.setVisible(overviewActive || peeking || !windows.any { it.id == activeId && it.linuxFullscreen && isShown(it) })
-            return
-        }
         panel.visibility = if (!overviewActive && !peeking && kickoff == null && krunner == null &&
             windows.any { it.id == activeId && it.linuxFullscreen && isShown(it) }) View.INVISIBLE else View.VISIBLE
         val floatZone = primaryOutput().bottom - panel.thickness - panel.floatMargin * 2
@@ -3858,7 +3733,7 @@ internal abstract class CompositedWindowShell(
     private var cellularTypePending = false
     private var cellularTypeCheckedAt = 0L
 
-    override fun refreshTray() {
+    fun refreshTray() {
         if (!cellularTypePending && SystemClock.uptimeMillis() - cellularTypeCheckedAt > 5000L) {
             cellularTypePending = true
             systemExecutor.execute {
@@ -3983,8 +3858,7 @@ internal abstract class CompositedWindowShell(
         scrim.setOnHoverListener { _, _ -> true }
         scrim.setOnGenericMotionListener { _, _ -> true }
         popupLayer.addView(scrim, FrameLayout.LayoutParams(-1, -1))
-        // Book's popups are Material 3 surfaces: extra-large corners.
-        val frame = PlasmaPopupFrame(displayContext, palette, if (book) 28f else 8f, onOutside = { dismissPopup() })
+        val frame = PlasmaPopupFrame(displayContext, palette, 8f, onOutside = { dismissPopup() })
         frame.addView(content, FrameLayout.LayoutParams(-1, -1))
         popupLayer.addView(frame, FrameLayout.LayoutParams(bounds.width(), bounds.height()).apply {
             leftMargin = bounds.left
@@ -4021,28 +3895,11 @@ internal abstract class CompositedWindowShell(
         }
         val panelTop = chromeBottom()
         val left = (anchor.centerX() - popupWidth / 2f).roundToInt().coerceIn(dp(6), (width - popupWidth - dp(6)).coerceAtLeast(dp(6)))
-        val below = bookUi != null && anchor.centerY() < height / 2f
-        val top = if (below) (anchor.bottom.roundToInt() + dp(6)).coerceAtMost((height - h - dp(6)).coerceAtLeast(dp(6)))
-            else (panelTop - h - dp(6)).coerceAtLeast(dp(6))
+        val top = (panelTop - h - dp(6)).coerceAtLeast(dp(6))
         showPopup(kind, content, Rect(left, top, left + popupWidth, top + h))
     }
 
     fun showMenu(items: List<MenuItem>, rawX: Float, rawY: Float, kind: String = "menu", above: Boolean = false) {
-        bookUi?.let { ui ->
-            val view = ui.menuView(items) { dismissPopup() }
-            val shadow = ui.panelShadowPx
-            val x = rawX.roundToInt()
-            val y = rawY.roundToInt()
-            // Opens away from the nearer screen edges.
-            val toLeft = x > width - dp(360)
-            val upward = above || y > height - dp(420)
-            showBookPopup(kind, view,
-                if (toLeft) null else x - shadow,
-                if (toLeft) width - x - shadow else null,
-                if (upward) null else y - shadow,
-                if (upward) (if (above) height - chromeBottom() + dp(6) else height - y) - shadow else null)
-            return
-        }
         val view = PlasmaMenuView(displayContext, palette, items) { dismissPopup() }
         val (w, h) = view.desiredSize()
         var left = rawX.roundToInt()
@@ -4062,8 +3919,6 @@ internal abstract class CompositedWindowShell(
         popupKind = null
         kickoff = null
         krunner = null
-        bookUi?.launcherOpen = false
-        bookUi?.openPanel = null
         updateShellFocus()
         frame.animate().alpha(0f).translationY(dp(8).toFloat()).setDuration(settings.duration(PlasmaTheme.SHORT_MS + 40))
             // Only this popup: a menu item that opens another popup (settings) shows it before
@@ -4077,8 +3932,6 @@ internal abstract class CompositedWindowShell(
         popupLayer.removeAllViews()
         popup = null
         popupKind = null
-        bookUi?.launcherOpen = false
-        bookUi?.openPanel = null
         kickoff = null
         krunner = null
     }
@@ -4094,7 +3947,7 @@ internal abstract class CompositedWindowShell(
         // A Linux window in front takes the keyboard and may capture the pointer (games), which
         // Android grants only to the focused window: the shell's.
         val linuxInFront = windows.any { it.id == activeId && !it.minimized && !it.closing && it.linuxContainer != null }
-        val focusable = popup != null || overviewActive || leaveScreen != null || linuxKeyboardShown || bookFocus || linuxInFront
+        val focusable = popup != null || overviewActive || leaveScreen != null || linuxKeyboardShown || linuxInFront
         if (focusable == shellFocusable) return
         shellFocusable = focusable
         layer.show(root, Rect(0, 0, width, height), focusable = focusable, title = shellTitle)
@@ -4114,20 +3967,6 @@ internal abstract class CompositedWindowShell(
         }
         // Linux may have become available since the last load (set up, connected, mode switched).
         if (linuxApps.isEmpty()) refreshLinuxApps(resumeWindows = false)
-        bookUi?.let { ui ->
-            // Book's launcher opens above the taskbar, from its button.
-            val output = primaryOutput()
-            val anchor = ui.launcherRect() ?: RectF(output.centerX().toFloat(), (output.bottom - dp(60)).toFloat(),
-                output.centerX().toFloat(), (output.bottom - dp(60)).toFloat())
-            val maxHeight = minOf(dp(800), (anchor.top - output.top - ui.topInset - dp(8)).roundToInt()) + ui.panelShadowPx
-            val view = ui.launcherView(maxHeight)
-            // As wide as its screen (the launcher centres itself in it): a wrap-content popup was
-            // measured 0 wide here and never showed.
-            showBookPopup("kickoff", view, output.left, null, null, height - anchor.top.roundToInt() + dp(8) - ui.panelShadowPx,
-                width = output.width())
-            ui.launcherOpen = true
-            return
-        }
         val view = KickoffView(displayContext, this)
         kickoff = view
         val w = minOf(dp(680), (width * .9f).roundToInt())
@@ -4139,200 +3978,6 @@ internal abstract class CompositedWindowShell(
         view.post { view.focusSearch() }
     }
 
-    /**
-     * Book's panels and launcher: Compose surfaces that size themselves, pinned by one horizontal
-     * and one vertical edge (in root pixels; null leaves that edge free).
-     */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun showBookPopup(kind: String, content: View, left: Int?, right: Int?, top: Int?, bottom: Int?, centerX: Int? = null,
-                              width: Int? = null) {
-        dismissPopupImmediately()
-        hideTooltip()
-        val scrim = View(displayContext)
-        scrim.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) dismissPopup()
-            true
-        }
-        // Nothing under an open popup reacts to the pointer (hover highlights, scrolling).
-        scrim.setOnHoverListener { _, _ -> true }
-        scrim.setOnGenericMotionListener { _, _ -> true }
-        popupLayer.addView(scrim, FrameLayout.LayoutParams(-1, -1))
-        popupLayer.addView(content, FrameLayout.LayoutParams(width ?: -2, -2).apply {
-            gravity = (if (top != null) Gravity.TOP else Gravity.BOTTOM) or when {
-                left != null -> Gravity.START
-                right != null -> Gravity.END
-                else -> Gravity.CENTER_HORIZONTAL
-            }
-            // Centred on [centerX]: the layer centres it, the margins shift it to that screen.
-            val shift = centerX?.let { (it - this@CompositedWindowShell.width / 2) * 2 } ?: 0
-            leftMargin = left ?: shift.coerceAtLeast(0)
-            rightMargin = right ?: (-shift).coerceAtLeast(0)
-            topMargin = top ?: 0
-            bottomMargin = bottom ?: 0
-        })
-        popupLayer.bringToFront()
-        popup = content
-        popupKind = kind
-        updateShellFocus()
-        content.alpha = 0f
-        content.translationY = if (top != null) -dp(10).toFloat() else dp(10).toFloat()
-        content.animate().alpha(1f).translationY(0f).setDuration(settings.duration(PlasmaTheme.LONG_MS))
-            .setInterpolator(PlasmaTheme.outCubic).start()
-    }
-
-    override fun openBookPanel(kind: String, anchor: RectF) {
-        val ui = bookUi ?: return
-        if (popupKind == kind) { dismissPopup(); return }
-        if (recentlyDismissed(kind)) return
-        refreshTray()
-        val view = ui.panelView(kind) ?: return
-        val shadow = ui.panelShadowPx
-        val gap = dp(6)
-        val output = outputAt(anchor.centerX().roundToInt(), anchor.centerY().roundToInt())
-        val fromLeft = kind == "clock" || (kind == "notifications" && anchor.centerX() < output.centerX())
-        when (kind) {
-            "taskbar" -> showBookPopup(kind, view, (anchor.centerX() - dp(180)).roundToInt().coerceIn(output.left, (output.right - dp(360)).coerceAtLeast(output.left)),
-                null, null, height - anchor.top.roundToInt() + gap - shadow)
-            else -> showBookPopup(kind, view,
-                if (fromLeft) (anchor.left.roundToInt() - shadow).coerceAtLeast(output.left) else null,
-                if (fromLeft) null else (width - anchor.right.roundToInt() - shadow).coerceAtLeast(width - output.right),
-                anchor.bottom.roundToInt() + gap - shadow, null)
-        }
-    }
-
-    // region Book host
-    override val controls: PlasmaSystemControls get() = systemControls
-    override fun background(work: () -> Unit) = systemExecutor.execute { runCatching(work).onFailure { host.log("Book: ${it.message}") } }
-    override fun closePanel() = dismissPopup()
-    override fun settings(): PlasmaSettings = settings
-    /** One of Book's own windows is open and takes the keyboard. */
-    private var bookFocus = false
-
-    override fun setBookFocus(wanted: Boolean) {
-        if (bookFocus == wanted) return
-        bookFocus = wanted
-        // passiveShellFocus decides in updateShellFocus; elsewhere the overlay is always focusable.
-        updateShellFocus()
-    }
-
-    /** Dextop may bind app widgets: granted as the privileged shell (some builds lack `cmd appwidget`). */
-    override fun grantWidgetBinding() = systemExecutor.execute {
-        runCatching {
-            val widgets = host.privilegedService("appwidget", "com.android.internal.appwidget.IAppWidgetService")
-            widgets.javaClass.methods.first { it.name == "setBindAppWidgetPermission" && it.parameterTypes.size == 3 }
-                .invoke(widgets, service.packageName, android.os.Process.myUserHandle().hashCode(), true)
-            host.log("Book widget binding granted")
-        }.onFailure { error ->
-            host.log("Book widget binding grant failed: ${error.message}")
-            runCatching { host.privilegedCommand("cmd", "appwidget", "grantbind", "--package", service.packageName, "--user", "0") }
-        }
-    }
-
-    override fun log(message: String) = host.log("Book: $message")
-
-    private var desktopContainerId: String? = null
-
-    /** The selected installed container, even when its application list is empty. */
-    override fun installedContainer(): String? = desktopContainerId ?:
-        linuxApps.firstOrNull { it.packageName.startsWith(LINUX_APP_PREFIX) }?.packageName
-            ?.removePrefix(LINUX_APP_PREFIX)?.substringBefore(':')
-
-    /** The desktop folder is an experimental option (Book's settings), and needs a container. */
-    override fun desktopContainer(): String? =
-        installedContainer()?.takeIf { BookStore.flag(service, BookStore.LINUX_DESKTOP_FOLDER, false) }
-
-    override fun linuxDesktop(script: String, onDone: (String?) -> Unit) {
-        val id = desktopContainer() ?: return onDone(null)
-        LinuxContainerClient.call(service, { it.runCommand(id, script, 20) }, { json ->
-            onDone(runCatching { JSONObject(json).takeIf { it.optInt("exitCode", 1) == 0 }?.optString("output") }.getOrNull())
-        }) { onDone(null) }
-    }
-
-    /** Opens a Desktop item in the guest, without creating an application-launch placeholder. */
-    override fun openLinuxDesktopItem(name: String) {
-        val id = desktopContainer() ?: return
-        if (!BookDesktopFiles.validName(name)) return
-        val encoded = android.util.Base64.encodeToString(name.toByteArray(), android.util.Base64.NO_WRAP)
-        // The name stays base64 until the guest's shell decodes it: no quoting to get wrong.
-        val token = java.util.UUID.randomUUID().toString()
-        val opener = android.util.Base64.encodeToString(BookDesktopFiles.openScript.toByteArray(), android.util.Base64.NO_WRAP)
-        val setup = """
-            S="${'$'}{HOME:-/root}/.local/share/dextop"; A="${'$'}{HOME:-/root}/.local/share/applications"; mkdir -p "${'$'}S" "${'$'}A"
-            ${BookDesktopFiles.directoryScript}
-            printf '%s\n' 'D="${'$'}(xdg-user-dir DESKTOP 2>/dev/null)"; [ -n "${'$'}D" ] || D="${'$'}{HOME:-/root}/Desktop"' 'rm -f -- "${'$'}0" "${'$'}{HOME:-/root}/.local/share/applications/dextop-open-$token.desktop"' 'P="${'$'}D/${'$'}(printf %s $encoded | base64 -d)"' > "${'$'}S/open-$token.sh"
-            printf %s $opener | base64 -d >> "${'$'}S/open-$token.sh"
-            printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Dextop' 'NoDisplay=true' 'Exec=sh -c "sh ~/.local/share/dextop/open-$token.sh"' > "${'$'}A/dextop-open-$token.desktop"
-        """.trimIndent()
-        LinuxContainerClient.call(service, { linux -> linux.runCommand(id, setup, 15) },
-            { json ->
-                if (runCatching { JSONObject(json).optInt("exitCode", 1) == 0 }.getOrDefault(false))
-                    launchLinuxApp("${LINUX_APP_PREFIX}$id:dextop-open-$token.desktop", label = name, newInstance = true, showLaunchStatus = false)
-                else showLinuxError(id, "Could not open Linux Desktop item", false)
-            }) { error ->
-            showLinuxError(id, error.message ?: error.toString(), false)
-        }
-    }
-    override fun appInfo(packageName: String) = openAppInfo(packageName)
-    override fun primaryArea(): Rect = Rect(primaryOutput())
-    override fun notifications(): List<DextopNotification> = NotificationCenter.all()
-
-    override fun dockCovered(): Boolean {
-        val output = primaryOutput()
-        val strip = output.bottom - dp(64)
-        return windows.any { isShown(it) && it.frame.bottom > strip && Rect.intersects(it.frame, output) }
-    }
-
-    override fun openSystemSettings(intent: Intent) {
-        dismissPopup()
-        launchIntentInWindow(intent)
-    }
-
-    override fun openBookSettings(page: String?) {
-        dismissPopup()
-        bookUi?.openWindow("settings", page)
-    }
-
-    override fun openWidgetGallery() {
-        dismissPopup()
-        bookUi?.openWindow("widgets")
-    }
-
-    /** Book: the snap layouts under the maximize button. */
-    override fun showSnapMenu(window: V2Window, anchor: RectF) {
-        val ui = bookUi ?: return
-        val tiled = window.tile != TileZone.NONE
-        val view = ui.snapView(window.maximized, tiled,
-            onMaximize = { dismissPopup(); if (!window.maximized) toggleMaximize(window) },
-            onRestore = {
-                dismissPopup()
-                when {
-                    window.maximized -> toggleMaximize(window)
-                    tiled -> {
-                        window.tile = TileZone.NONE
-                        animateFrame(window, window.restoreFrame ?: smartPlacement())
-                        window.restoreFrame = null
-                        window.view.titleBar.invalidate()
-                    }
-                }
-            },
-            onLeft = { dismissPopup(); tile(window, TileZone.LEFT); window.view.titleBar.invalidate() },
-            onRight = { dismissPopup(); tile(window, TileZone.RIGHT); window.view.titleBar.invalidate() })
-        val shadow = ui.panelShadowPx
-        showBookPopup("snap", view, null, (width - anchor.right.roundToInt() - shadow).coerceAtLeast(0), anchor.bottom.roundToInt() + dp(4) - shadow, null)
-    }
-
-    /** The taskbar started or stopped hiding: maximized and tiled windows take the new work area. */
-    private fun relayoutBookInsets() {
-        windows.forEach { window ->
-            when {
-                window.linuxFullscreen -> Unit
-                window.maximized -> setFrame(window, workAreaFor(window), resizeDisplay = true)
-                window.tile != TileZone.NONE -> setFrame(window, tileRect(window.tile, workAreaFor(window)), resizeDisplay = true)
-            }
-        }
-        invalidateDesktopPanel()
-    }
-    // endregion
 
     fun showKRunner() {
         if (popupKind == "krunner") {
@@ -4363,7 +4008,7 @@ internal abstract class CompositedWindowShell(
         showPopup("settings", view, Rect(left, top, left + w, top + h))
     }
 
-    override fun applySettings(next: PlasmaSettings) {
+    fun applySettings(next: PlasmaSettings) {
         next.save(service)
         val paletteChanged = next.colorScheme != settings.colorScheme || next.accentColor != settings.accentColor
         reloadSettings()
@@ -4416,7 +4061,7 @@ internal abstract class CompositedWindowShell(
     override fun favorites(): List<String> = csv("favorites")
     override fun recent(): List<String> = csv("recent")
     override fun isFavorite(packageName: String) = packageName in favorites()
-    override fun pinnedApps(): List<PanelTask> = panelEntries().filter { it.pinned }
+    fun pinnedApps(): List<PanelTask> = panelEntries().filter { it.pinned }
     override fun isPinned(packageName: String) = packageName in pinnedList()
     private fun pinnedList() = csv("pinned")
     private fun csv(key: String): List<String> = prefs.getString(key, "").orEmpty().split(',').filter { it.isNotBlank() }
@@ -4443,10 +4088,6 @@ internal abstract class CompositedWindowShell(
         editCsv("recent") { list -> list.remove(packageName); list.add(0, packageName); while (list.size > 12) list.removeAt(list.lastIndex) }
         if (packageName.startsWith(LINUX_APP_PREFIX)) {
             launchLinuxApp(packageName, newInstance = newInstance)
-            return
-        }
-        if (packageName.startsWith(BookUi.LINUX_DESKTOP_PREFIX)) {
-            openLinuxDesktopItem(packageName.removePrefix(BookUi.LINUX_DESKTOP_PREFIX))
             return
         }
         if (packageName.startsWith("linux")) return
@@ -4518,8 +4159,7 @@ internal abstract class CompositedWindowShell(
                 content.getBitmap(content.width / 3, content.height / 3)
             }.getOrNull() else null)
         }
-        val view: TaskSwitcher = bookUi?.switcher(candidates.map { it.model }, candidates.map { thumbnails[it.id] })
-            ?: TaskSwitcherView(displayContext, palette, candidates.map { it.model }, thumbnails)
+        val view: TaskSwitcher = TaskSwitcherView(displayContext, palette, candidates.map { it.model }, thumbnails)
         if (reverse) view.index = candidates.lastIndex
         switcher = view
         val (w, h) = view.desiredSize((width * .9f).roundToInt())
@@ -4528,7 +4168,7 @@ internal abstract class CompositedWindowShell(
         view.view.scaleX = .96f
         view.view.scaleY = .96f
         view.view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(settings.duration(PlasmaTheme.SHORT_MS))
-            .setInterpolator(BOOK_DECELERATE).start()
+            .setInterpolator(PlasmaTheme.outCubic).start()
     }
 
     private fun commitSwitcher() {
@@ -4734,7 +4374,7 @@ internal abstract class CompositedWindowShell(
                 return bitmaps.getOrPut((w.toLong() shl 32) or h.toLong()) { centerCrop(source, w, h) }
             }
             return bitmaps.getOrPut((w.toLong() shl 32) or h.toLong()) {
-                if (book) BookTheme.wallpaper(w, h, palette.dark) else PlasmaWallpaper.render(w, h)
+                PlasmaWallpaper.render(w, h)
             }
         }
 
@@ -4817,22 +4457,6 @@ internal abstract class CompositedWindowShell(
     }
 
     private fun showDesktopMenu(rawX: Float, rawY: Float) {
-        if (book) {
-            val icons = BookStore.flag(service, BookStore.DESKTOP_ICONS, true)
-            val linux = desktopContainer() != null
-            showMenu(listOfNotNull(
-                if (linux) MenuItem(tr("uiNewFolder"), Glyph.PLUS) {
-                    bookUi?.newLinuxFolder(RectF(rawX, rawY, rawX + 1, rawY + 1))
-                } else null,
-                MenuItem(tr("uiAddWidgets"), Glyph.PLUS) { openWidgetGallery() },
-                MenuItem(tr("uiWallpaperStyle"), Glyph.WALLPAPER) { openBookSettings("style") },
-                MenuItem(if (icons) tr("uiHideDesktopIcons") else tr("uiShowDesktopIcons87d001c7"),
-                    Glyph.DESKTOP) { BookStore.setFlag(service, BookStore.DESKTOP_ICONS, !icons) },
-                MenuItem(tr("uiOverview"), Glyph.OVERVIEW, separatorBefore = true) { toggleOverview() },
-                MenuItem(tr("uiDextopBookSettings"), Glyph.SETTINGS) { openBookSettings(null) },
-            ), rawX, rawY)
-            return
-        }
         showMenu(listOf(
             MenuItem(t("nativePlasmaDesktop"), header = true),
             MenuItem(t("nativePlasmaOverview"), Glyph.OVERVIEW) { toggleOverview() },

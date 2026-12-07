@@ -581,17 +581,6 @@ extension _SettingsContent on _HomeScreenState {
             supportingText: _windowManagerLabel(l, windowManager),
             onTap: () => _selectWindowManager(context, l, updateRoute),
           ),
-          if (windowManager != 'system')
-            M3EListItem(
-              leading: const Icon(M3EIcons.palette_outlined),
-              headline: localText(context, 'uiDextopBook'),
-              supportingText: localText(
-                context,
-                'uiAppearanceTaskbarAndStartMenu',
-              ),
-              onTap: () => Navigator.of(context)
-                  .push(dextopRoute<void>(BookSettingsPage(bridge: bridge))),
-            ),
           M3EListItem(
             leading: const Icon(M3EIcons.cast_rounded),
             headline: currentLocalizations().castMode,
@@ -643,9 +632,9 @@ extension _SettingsContent on _HomeScreenState {
 
   String _windowManagerLabel(AppLocalizations l, String value) =>
       switch (value) {
-        'dextop_plasma' => 'Dextop Book',
-        'dextop_plasma_v2' => 'Dextop Book',
-        'dextop_book' => 'Dextop Book',
+        'dextop_plasma' => 'Dextop Plasma',
+        'dextop_plasma_v2' => 'Dextop Plasma',
+        'dextop_book' => 'Dextop Plasma',
         _ => l.windowManagerSystem,
       };
 
@@ -674,10 +663,10 @@ extension _SettingsContent on _HomeScreenState {
                   onChanged: (choice) => Navigator.pop(dialogContext, choice),
                 ),
                 DextopChoice<String>(
-                  value: 'dextop_book',
+                  value: 'dextop_plasma_v2',
                   groupValue: windowManager,
                   allowReselect: true,
-                  title: localText(context, 'uiDextopBook'),
+                  title: 'Dextop Plasma',
                   subtitle: localText(
                     context,
                     'uiAMaterial3ExpressiveDesktopDateAndStatusOnTopADockAtTheBottomCentre',

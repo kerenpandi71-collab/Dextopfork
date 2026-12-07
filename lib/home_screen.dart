@@ -329,7 +329,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   var secure = false;
   String mirrorBackend = 'virtual_display';
   String castMode = 'simple';
-  String windowManager = 'dextop_book';
+  String windowManager = 'dextop_plasma_v2';
   bool experimentalWindowManagerEnabled = false;
   var loading = true;
   var active = false;
@@ -433,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         experimentalWindowManagerEnabled =
             preferences.getBool('experimental_dextop_window_manager') ?? false;
         windowManager = effectiveWindowManager(
-          preferences.getString('window_manager') ?? 'dextop_book',
+          preferences.getString('window_manager') ?? 'dextop_plasma_v2',
           experimentalWindowManagerEnabled,
         );
         workspaceMagnificationPercent =
@@ -478,11 +478,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await preferences.setString('mirror_backend', value);
   }
 
-  /// Retired Plasma choices use Book. Preserve an explicitly selected Android desktop.
+  /// Retired Plasma choices use the composited desktop. Preserve an explicitly
+  /// selected Android desktop.
   static String effectiveWindowManager(
     String value,
     bool experimentalEnabled,
-  ) => value == 'system' ? 'system' : 'dextop_book';
+  ) => value == 'system' ? 'system' : 'dextop_plasma_v2';
 
   Future<void> setWindowManager(String value) async {
     final preferences = await SharedPreferences.getInstance();

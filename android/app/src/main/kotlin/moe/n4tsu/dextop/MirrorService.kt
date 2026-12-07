@@ -609,7 +609,6 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         fun activeWindowManager(): String =
             when (instance?.plasmaShell) {
                 is moe.n4tsu.dextop.plasma.PlasmaV2Shell -> moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA_V2
-                is moe.n4tsu.dextop.plasma.BookShell -> moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_BOOK
                 null -> moe.n4tsu.dextop.plasma.WindowManagerSelection.SYSTEM
                 else -> moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA
             }
@@ -724,15 +723,10 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
          * Opens a Linux application in the running Plasma v2 desktop; false when no Plasma
          * desktop runs, so the caller shows it as Android windows instead.
          */
-        /** The composited desktop (Plasma v2 or Book) Linux applications open in, if one runs. */
+        /** The composited desktop (Plasma v2) Linux applications open in, if one runs. */
         private val compositedDesktop: moe.n4tsu.dextop.plasma.CompositedWindowShell?
             get() = (instance?.plasmaShell as? moe.n4tsu.dextop.plasma.CompositedWindowShell)
                 ?.takeIf { it !is moe.n4tsu.dextop.plasma.DextopAutoShell }
-
-        /** Book's display scale changed: the external desktop takes it now. */
-        fun displayScaleChanged() {
-            instance?.let { service -> Handler(Looper.getMainLooper()).post { service.reapplyExternalScale() } }
-        }
 
         fun launchLinuxAppInPlasma(containerId: String, desktopId: String): Boolean {
             val shell = compositedDesktop ?: return false
@@ -3193,7 +3187,6 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         if (!active || (autoOnlySession && !carShell) || targetDisplayId < 0) return false
         val selection = moe.n4tsu.dextop.plasma.WindowManagerSelection.current(this)
         val wantPlasma = carShell || selection != moe.n4tsu.dextop.plasma.WindowManagerSelection.SYSTEM
-        val wantBook = !carShell
         val wantV2 = true
         val existing = plasmaShell
         if (!wantPlasma) {
@@ -3208,11 +3201,10 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         stopSystemFreeform()
         val existingIsV2 = existing is moe.n4tsu.dextop.plasma.CompositedWindowShell
         val existingIsAuto = existing is moe.n4tsu.dextop.plasma.DextopAutoShell
-        val existingIsBook = existing is moe.n4tsu.dextop.plasma.BookShell
         if (existing != null && existing.displayId == targetDisplayId && existingIsV2 == wantV2 &&
-            existingIsAuto == carShell && existingIsBook == wantBook) return true
-        // Switching between v1, v2 and Book hands windows back to the display first.
-        if (existing != null) stopPlasmaShell(restoreWindows = existingIsV2 != wantV2 || existingIsBook != wantBook)
+            existingIsAuto == carShell) return true
+        // Switching between v1 and v2 hands windows back to the display first.
+        if (existing != null) stopPlasmaShell(restoreWindows = existingIsV2 != wantV2)
         return runCatching {
             (if (carShell) {
                 moe.n4tsu.dextop.plasma.DextopAutoShell(
@@ -3224,7 +3216,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
                     privateAppDisplays = desktopEnvironment.privateApplicationDisplays,
                 )
             } else {
-                moe.n4tsu.dextop.plasma.BookShell(
+                moe.n4tsu.dextop.plasma.PlasmaV2Shell(
                     this, targetDisplayId, targetWidth, targetHeight, density, plasmaHost,
                     fullscreenAppDisplays = desktopEnvironment.fullscreenApplicationDisplays,
                     passiveShellFocus = desktopEnvironment.passivePlasmaShellFocus,
@@ -9746,14 +9738,12 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
     private fun desktopDensityFor(screenDpi: Int) = (160 + screenDpi / 160f * 24).toInt().coerceIn(160, 320)
 
     /**
-     * The desktop density for an external screen: the scale chosen in Book's settings, else from
-     * the screen's physical size as a desktop OS does (96 dpi is 100 %, in 25 % steps), else from
-     * Android's density for it. Android reports a high density for most monitors (213 for a
-     * 31-inch 1440p one), which made every window too large.
+     * The desktop density for an external screen: from its physical size as a desktop OS does
+     * (96 dpi is 100 %, in 25 % steps), else from Android's density for it. Android reports a
+     * high density for most monitors (213 for a 31-inch 1440p one), which made every window
+     * too large.
      */
     private fun externalDensityFor(metrics: android.util.DisplayMetrics): Int {
-        val chosen = moe.n4tsu.dextop.plasma.BookStore.displayScale(this)
-        if (chosen > 0) return (160 * chosen / 100).coerceIn(120, 480)
         val physical = (metrics.xdpi + metrics.ydpi) / 2f
         if (physical in 50f..400f) {
             val scale = ((physical / 96f) * 4).roundToInt().coerceAtLeast(4) / 4f
@@ -12450,9 +12440,8 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
 
     private fun useDirectPlasmaDisplay(): Boolean =
         desktopEnvironment.directPlasmaDisplay && !autoOnlySession && !laptopModeActive &&
-            moe.n4tsu.dextop.plasma.WindowManagerSelection.current(this) in setOf(
-                moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA_V2,
-                moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_BOOK)
+            moe.n4tsu.dextop.plasma.WindowManagerSelection.current(this) ==
+                moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA_V2
 
     /**
      * Creates the phone desktop as a public VirtualDisplay that renders

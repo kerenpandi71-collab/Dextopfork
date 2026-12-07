@@ -441,21 +441,6 @@ open class MainActivity : FlutterActivity() {
                     MirrorService.reloadPlasmaSettings()
                     result.success(null)
                 }
-                "bookSettings" -> result.success(moe.n4tsu.dextop.plasma.BookStore.appearance(this))
-                "setBookSetting" -> runCatching {
-                    val key = call.argument<String>("key") ?: error(moe.n4tsu.dextop.localText("uiASettingKeyIsRequired"))
-                    val store = moe.n4tsu.dextop.plasma.BookStore
-                    if (key == "display_scale") {
-                        val value = call.argument<Int>("value") ?: error(moe.n4tsu.dextop.localText("uiAScaleIsRequired"))
-                        require(value in setOf(0, 100, 125, 150, 175, 200))
-                        store.setDisplayScale(this, value)
-                        MirrorService.displayScaleChanged()
-                    } else {
-                        require(key in store.appearanceFlags)
-                        store.setFlag(this, key, call.argument<Boolean>("value") ?: error(moe.n4tsu.dextop.localText("uiABooleanIsRequired")))
-                    }
-                    store.appearance(this)
-                }.onSuccess(result::success).onFailure { result.error("BOOK_SETTING", it.message, null) }
                 "activeWindowManager" -> result.success(MirrorService.activeWindowManager())
                 "start" -> startDisplay(call.arguments as? Map<*, *>, result)
                 "currentDeviceDisplayProfile" -> {

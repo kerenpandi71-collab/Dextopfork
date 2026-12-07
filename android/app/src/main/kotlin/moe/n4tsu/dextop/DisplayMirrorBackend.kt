@@ -43,6 +43,9 @@ internal data class MirrorAttachRequest(
 
 internal interface MirrorAttachment {
     fun update(request: MirrorAttachRequest): Boolean = false
+
+    /** Keeps the display alive but stops writing into the host surface. */
+    fun detach(): Boolean = false
     fun release()
 }
 
@@ -864,6 +867,20 @@ private class ManagedVirtualDisplay(
             }.toTypedArray()
             operation.invoke(service, *args)
         }
+        true
+    }.getOrDefault(false)
+
+    override fun detach(): Boolean = runCatching {
+        if (released) return false
+        val setSurface = surfaceOperation ?: return false
+        val args = setSurface.parameterTypes.mapIndexed { index, type ->
+            when {
+                index == 0 -> callback
+                Surface::class.java.isAssignableFrom(type) -> null
+                else -> null
+            }
+        }.toTypedArray()
+        setSurface.invoke(service, *args)
         true
     }.getOrDefault(false)
 

@@ -36,7 +36,6 @@ part 'display_topology.dart';
 part 'device_report.dart';
 part 'keyboard_themes.dart';
 part 'keyboard_settings.dart';
-part 'plasma_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,8 +46,8 @@ Future<void> main() async {
   final windowManager = preferences.getString('window_manager');
   if (windowManager == null ||
       windowManager == 'dextop_plasma' ||
-      windowManager == 'dextop_plasma_v2') {
-    await preferences.setString('window_manager', 'dextop_book');
+      windowManager == 'dextop_book') {
+    await preferences.setString('window_manager', 'dextop_plasma_v2');
   }
   await preferences.remove('virtual_mouse_dpi');
   await preferences.remove('virtual_mouse_acceleration');
