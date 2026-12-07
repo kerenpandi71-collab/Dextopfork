@@ -1269,7 +1269,9 @@ internal class BookUi(
     private val linuxDesktopPoll = object : Runnable {
         override fun run() {
             refreshLinuxDesktop()
-            handler.postDelayed(this, 3_000L)
+            // Without a container (and the folder feature off) there is nothing to watch:
+            // checking every few seconds only burns wakeups on the main thread.
+            handler.postDelayed(this, if (chrome.desktopContainer() == null && !linuxFolderOn) 15_000L else 3_000L)
         }
     }
 

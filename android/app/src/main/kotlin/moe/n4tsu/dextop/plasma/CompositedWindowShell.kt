@@ -2167,9 +2167,9 @@ internal abstract class CompositedWindowShell(
     private fun mapLinuxWindow(containerId: String, xid: Int, event: JSONObject, bounds: Rect, into: V2Window? = null) {
         if (linuxWindow(containerId, xid) != null) return
         val area = workArea()
-        val w = bounds.width().coerceIn(dp(160), area.width())
+        val w = bounds.width().coerceIn(dp(160), area.width().coerceAtLeast(dp(160)))
         val clientDecorated = !event.optBoolean("decorated", true)
-        val h = (bounds.height() + if (clientDecorated) 0 else titleHeight).coerceIn(dp(100), area.height())
+        val h = (bounds.height() + if (clientDecorated) 0 else titleHeight).coerceIn(dp(100), area.height().coerceAtLeast(dp(100)))
         val parent = event.optInt("transientFor").takeIf { it != 0 }?.let { linuxWindow(containerId, it) }
         val origin = if (parent != null) {
             Rect(parent.frame.centerX() - w / 2, parent.frame.centerY() - h / 2, 0, 0)
@@ -4020,7 +4020,7 @@ internal abstract class CompositedWindowShell(
             content.measuredHeight
         }
         val panelTop = chromeBottom()
-        val left = (anchor.centerX() - popupWidth / 2f).roundToInt().coerceIn(dp(6), width - popupWidth - dp(6))
+        val left = (anchor.centerX() - popupWidth / 2f).roundToInt().coerceIn(dp(6), (width - popupWidth - dp(6)).coerceAtLeast(dp(6)))
         val below = bookUi != null && anchor.centerY() < height / 2f
         val top = if (below) (anchor.bottom.roundToInt() + dp(6)).coerceAtMost((height - h - dp(6)).coerceAtLeast(dp(6)))
             else (panelTop - h - dp(6)).coerceAtLeast(dp(6))
@@ -4133,7 +4133,7 @@ internal abstract class CompositedWindowShell(
         val w = minOf(dp(680), (width * .9f).roundToInt())
         val h = minOf(dp(560), (height * .8f).roundToInt())
         val anchor = panel.launcherRect()
-        val left = (anchor?.left ?: 0f).roundToInt().coerceIn(dp(6), width - w - dp(6))
+        val left = (anchor?.left ?: 0f).roundToInt().coerceIn(dp(6), (width - w - dp(6)).coerceAtLeast(dp(6)))
         val panelTop = chromeBottom()
         showPopup("kickoff", view, Rect(left, (panelTop - h - dp(6)).coerceAtLeast(dp(6)), left + w, (panelTop - h - dp(6)).coerceAtLeast(dp(6)) + h))
         view.post { view.focusSearch() }
@@ -4191,7 +4191,7 @@ internal abstract class CompositedWindowShell(
         val output = outputAt(anchor.centerX().roundToInt(), anchor.centerY().roundToInt())
         val fromLeft = kind == "clock" || (kind == "notifications" && anchor.centerX() < output.centerX())
         when (kind) {
-            "taskbar" -> showBookPopup(kind, view, (anchor.centerX() - dp(180)).roundToInt().coerceIn(output.left, output.right - dp(360)),
+            "taskbar" -> showBookPopup(kind, view, (anchor.centerX() - dp(180)).roundToInt().coerceIn(output.left, (output.right - dp(360)).coerceAtLeast(output.left)),
                 null, null, height - anchor.top.roundToInt() + gap - shadow)
             else -> showBookPopup(kind, view,
                 if (fromLeft) (anchor.left.roundToInt() - shadow).coerceAtLeast(output.left) else null,
@@ -4396,7 +4396,7 @@ internal abstract class CompositedWindowShell(
         val params = view.layoutParams as FrameLayout.LayoutParams
         params.width = w
         params.height = h
-        params.leftMargin = (anchor.centerX() - w / 2f).roundToInt().coerceIn(dp(4), width - w - dp(4))
+        params.leftMargin = (anchor.centerX() - w / 2f).roundToInt().coerceIn(dp(4), (width - w - dp(4)).coerceAtLeast(dp(4)))
         params.topMargin = panelTop - h - dp(6)
         view.layoutParams = params
         view.bringToFront()
