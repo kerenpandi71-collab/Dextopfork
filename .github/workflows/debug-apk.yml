@@ -1,9 +1,10 @@
 name: Debug APK
 
-# Nightly APKs from main. Pull requests are checked by pr-checks.yml without building.
+# Nightly APKs from main, and APK builds with artifacts for pull requests.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -17,8 +18,8 @@ jobs:
   build:
     name: Analyze, test, and build
     # Gradle needs several GB: Android jobs share one runner so they never run side by side.
-    runs-on: [self-hosted, android]
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Check out repository
@@ -81,5 +82,28 @@ jobs:
             build/app/outputs/flutter-apk/app-github-debug.apk
             build/cardex/outputs/apk/debug/cardex-debug.apk
             build/cardexdriving/outputs/apk/debug/cardexdriving-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build the slim release APK
+        env:
+          DEXTOP_KEYSTORE_FILE: ${{ github.workspace }}/dextop-ci.jks
+          DEXTOP_KEY_ALIAS: dextop
+          DEXTOP_STORE_PASSWORD: dextop-ci
+          DEXTOP_KEY_PASSWORD: dextop-ci
+        run: |
+          keytool -genkeypair -v -keystore dextop-ci.jks -alias dextop \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass dextop-ci -keypass dextop-ci \
+            -dname "CN=Dextop CI, OU=CI, O=Dextop, C=ID"
+          flutter build apk --flavor github --split-per-abi \
+            --target-platform android-arm64 \
+            --obfuscate --split-debug-info=build/symbols
+
+      - name: Upload the slim release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dextop-slim-release-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-github-release.apk
           if-no-files-found: error
           retention-days: 14
