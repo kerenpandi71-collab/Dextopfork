@@ -92,6 +92,8 @@ internal abstract class CompositedWindowShell(
         /** A minimized window's scale at its taskbar icon. */
         private const val MINIMIZED_SCALE = .08f
         private const val IDLE_POLL_INTERVAL_MS = 1_500L
+        /** Task polling while a maximized or full-screen window owns the screen. */
+        private const val GAME_POLL_INTERVAL_MS = 2_500L
         /** Unchanged polls (3 s at the full rate) before slowing down. */
         private const val QUIET_POLLS = 6
         private const val EMPTY_CLOSE_MS = 900L
@@ -1100,8 +1102,13 @@ internal abstract class CompositedWindowShell(
             pollTasks()
             syncLinuxDisplays()
             // While nothing changes the tasks are read less often; any change, or a window
-            // event, returns to the full rate.
-            handler.postDelayed(this, if (quietPolls >= QUIET_POLLS) IDLE_POLL_INTERVAL_MS else POLL_INTERVAL_MS)
+            // event, returns to the full rate. A maximized or full-screen app (a game) gets the
+            // slowest rate: every poll is binder calls plus a main-thread pass that costs frames.
+            handler.postDelayed(this, when {
+                windows.any { isShown(it) && it.id == activeId && (it.maximized || it.linuxFullscreen) } -> GAME_POLL_INTERVAL_MS
+                quietPolls >= QUIET_POLLS -> IDLE_POLL_INTERVAL_MS
+                else -> POLL_INTERVAL_MS
+            })
         }
     }
 
@@ -1135,6 +1142,7 @@ internal abstract class CompositedWindowShell(
 
     private fun applyTasks(perWindow: Map<Int, List<TaskSnapshot>?>, strays: List<TaskSnapshot>) {
         val now = SystemClock.uptimeMillis()
+        val panelFingerprint = panelFingerprint()
         windows.toList().forEach { window ->
             val tasks = perWindow[window.id] ?: return@forEach
             // Back from an app's first screen sends its task behind the display's home, which
@@ -1199,8 +1207,20 @@ internal abstract class CompositedWindowShell(
             } else smartPlacement()
             createWindow(task.packageName, frame, adoptTask = task)
         }
-        invalidateDesktopPanel()
-        if (autoMode) autoUi?.updateTasks()
+        // Polling runs several times a second: only a visible change (title, icon, task,
+        // activation, a window added or closed) is worth a desktop-panel recomposition.
+        if (panelFingerprint != panelFingerprint()) {
+            invalidateDesktopPanel()
+            if (autoMode) autoUi?.updateTasks()
+        }
+    }
+
+    /** What the panel, tooltips and the Alt+Tab switcher display across all windows. */
+    private fun panelFingerprint(): List<List<Any>> = windows.map { window ->
+        listOf(
+            window.id, window.taskId, window.packageName, window.title, window.minimized, window.closing,
+            window.desktop, window.onAllDesktops, window.id == activeId, window.frame.toShortString(),
+        )
     }
 
     private fun adoptRunningTask(window: V2Window) {
@@ -3896,7 +3916,7 @@ internal abstract class CompositedWindowShell(
             network.wifiEnabled -> Glyph.WIFI to 0f
             else -> Glyph.WIFI_OFF to 1f
         }
-        trayState = TrayState(
+        val next = TrayState(
             volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat(),
             muted = audio.isStreamMute(AudioManager.STREAM_MUSIC),
             battery = power?.level ?: 1f,
@@ -3912,6 +3932,10 @@ internal abstract class CompositedWindowShell(
             wifiConnected = network?.transport == PlasmaSystemControls.Transport.WIFI,
             batteryPercentVisible = settings.trayBatteryPercent,
         )
+        // Broadcasts like RSSI_CHANGED_ACTION arrive often while gaming; an unchanged tray
+        // must not recompute the desktop panel (and Book's whole composition) for nothing.
+        if (next == trayState) return
+        trayState = next
         if (::panel.isInitialized) invalidateDesktopPanel()
         if (autoMode) autoUi?.updateTray(trayState)
     }

@@ -343,14 +343,25 @@ internal class BookUi(
     }
 
     fun refresh() {
-        tasks = panel.panelEntries()
-        appsTick++
-        tray = panel.tray()
-        notifications = chrome.notifications()
-        area = chrome.primaryArea()
-        dockCovered = chrome.dockCovered()
-        BookLive.battery = tray.battery
-        BookLive.charging = tray.charging
+        // Only real changes are written: these are Compose states, and refresh() runs on every
+        // focus change, volume key and tray broadcast — reassigning equal values would recompose
+        // the whole Book UI (visible as frame drops while a game fills the screen).
+        val newTasks = panel.panelEntries()
+        if (newTasks != tasks) {
+            tasks = newTasks
+            appsTick++
+        }
+        val newTray = panel.tray()
+        if (newTray != tray) tray = newTray
+        // Equal-value state writes do not notify, so this always-on sync is free.
+        BookLive.battery = newTray.battery
+        BookLive.charging = newTray.charging
+        val newNotifications = chrome.notifications()
+        if (newNotifications != notifications) notifications = newNotifications
+        val newArea = chrome.primaryArea()
+        if (newArea != area) area = newArea
+        val newCovered = chrome.dockCovered()
+        if (newCovered != dockCovered) dockCovered = newCovered
     }
 
     fun recolor() {
