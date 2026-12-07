@@ -1612,5 +1612,10 @@
   "uiPressToSwitchHoldForSplitScreen": "Prima para mudar, mantenha para dividir o ecrã",
   "uiSplitZoomAndFullScreen": "Dividir, zoom e ecrã inteiro",
   "uiClosesThePageOrGoesBackInAnApp": "Fecha a página ou recua na app",
-  "uiTheBarAndGesturePractice": "A barra e prática de gestos"
+  "uiTheBarAndGesturePractice": "A barra e prática de gestos",
+  "uiDextopPlasma": "Dextop Plasma",
+  "uiExit": "Sair",
+  "uiExitDextopBookMini": "Sair do Dextop Book Mini?",
+  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "O acesso do Dextop ainda não está pronto. Conceda-o e selecione Repetir.",
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "O acesso do Dextop ainda não está pronto. Instale o Shizuku e inicie-o."
 }

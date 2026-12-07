@@ -106,7 +106,7 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
         )
 
         retryView = TextView(this).apply {
-            text = "Retry"
+            text = localText("uiRetry")
             setTextColor(Color.WHITE)
             textSize = 16f
             gravity = Gravity.CENTER
@@ -157,7 +157,7 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
                 if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     ensureDisplay()
                 } else {
-                    showStatus("Izin Shizuku ditolak. Berikan izin lalu tekan Retry.")
+                    showStatus(localText("uiDextopSAccessIsNotReadyGrantItThenSelectRetry"))
                     retryView.visibility = View.VISIBLE
                 }
             }
@@ -218,7 +218,7 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
         if (!privileged.isAvailable()) {
             runCatching { Shizuku.requestPermission(REQUEST_CODE) }
                 .onFailure {
-                    showStatus("Akses istimewa belum tersedia. Install Shizuku lalu mulai layannya.")
+                    showStatus(localText("uiDextopSAccessIsNotReadyInstallShizukuAndStartIt"))
                     retryView.visibility = View.VISIBLE
                 }
             return
@@ -268,7 +268,7 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
             startHome()
         }.onFailure { error ->
             creating = false
-            showStatus("Gagal membuat display: ${error.message ?: error.javaClass.simpleName}")
+            showStatus(localText("uiTheVirtualDisplayRequestWasDeclined") + ": " + (error.message ?: error.javaClass.simpleName))
             retryView.visibility = View.VISIBLE
         }
     }
@@ -372,9 +372,9 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
         }
         val scroll = ScrollView(this).apply { addView(container) }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Pilih aplikasi")
+            .setTitle(localText("uiChooseAnApp"))
             .setView(scroll)
-            .setNegativeButton("Tutup", null)
+            .setNegativeButton(localText("uiClose"), null)
             .create()
         dialogRef[0] = dialog
         dialog.show()
@@ -390,8 +390,8 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
 
     private fun confirmExit() {
         AlertDialog.Builder(this)
-            .setTitle("Keluar Dextop Book Mini?")
-            .setPositiveButton("Keluar") { _, _ ->
+            .setTitle(localText("uiExitDextopBookMini"))
+            .setPositiveButton(localText("uiExit")) { _, _ ->
                 executor.execute {
                     attachment?.release()
                     attachment = null
@@ -399,7 +399,7 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
                 }
                 moveTaskToBack(true)
             }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton(localText("uiCancel"), null)
             .show()
     }
 
@@ -486,11 +486,11 @@ internal class BookMiniActivity : Activity(), SurfaceHolder.Callback {
             gravity = Gravity.CENTER
             setBackgroundColor(0xCC1B1B1F.toInt())
             visibility = View.VISIBLE
-            addView(toolbarButton("‹ Back").apply { setOnClickListener { tapKey(KeyEvent.KEYCODE_BACK) } })
-            addView(toolbarButton("Home").apply { setOnClickListener { startHome() } })
-            addView(toolbarButton("Apps").apply { setOnClickListener { pickApp() } })
-            addView(toolbarButton("Keyboard").apply { setOnClickListener { toggleKeyboard() } })
-            addView(toolbarButton("Exit").apply { setOnClickListener { confirmExit() } })
+            addView(toolbarButton("‹ " + localText("uiBack")).apply { setOnClickListener { tapKey(KeyEvent.KEYCODE_BACK) } })
+            addView(toolbarButton(localText("uiHome")).apply { setOnClickListener { startHome() } })
+            addView(toolbarButton(localText("uiApps")).apply { setOnClickListener { pickApp() } })
+            addView(toolbarButton(localText("uiKeyboard")).apply { setOnClickListener { toggleKeyboard() } })
+            addView(toolbarButton(localText("uiExit")).apply { setOnClickListener { confirmExit() } })
         }
     }
 

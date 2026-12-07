@@ -1612,5 +1612,10 @@
   "uiPressToSwitchHoldForSplitScreen": "押して切り替え、長押しで2画面",
   "uiSplitZoomAndFullScreen": "2画面・拡大率・全画面",
   "uiClosesThePageOrGoesBackInAnApp": "ページを閉じる、アプリでは1つ戻る",
-  "uiTheBarAndGesturePractice": "バーの使い方と、操作の練習"
+  "uiTheBarAndGesturePractice": "バーの使い方と、操作の練習",
+  "uiDextopPlasma": "Dextop Plasma",
+  "uiExit": "終了",
+  "uiExitDextopBookMini": "Dextop Book Mini を終了しますか？",
+  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop のアクセスの準備ができていません。許可してから再試行を選んでください。",
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop のアクセスの準備ができていません。Shizuku をインストールして起動してください。"
 }

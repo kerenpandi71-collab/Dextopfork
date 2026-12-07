@@ -632,9 +632,9 @@ extension _SettingsContent on _HomeScreenState {
 
   String _windowManagerLabel(AppLocalizations l, String value) =>
       switch (value) {
-        'dextop_plasma' => 'Dextop Plasma',
-        'dextop_plasma_v2' => 'Dextop Plasma',
-        'dextop_book' => 'Dextop Plasma',
+        'dextop_plasma' => localText(context, 'uiDextopPlasma'),
+        'dextop_plasma_v2' => localText(context, 'uiDextopPlasma'),
+        'dextop_book' => localText(context, 'uiDextopPlasma'),
         _ => l.windowManagerSystem,
       };
 
@@ -666,7 +666,7 @@ extension _SettingsContent on _HomeScreenState {
                   value: 'dextop_plasma_v2',
                   groupValue: windowManager,
                   allowReselect: true,
-                  title: 'Dextop Plasma',
+                  title: localText(context, 'uiDextopPlasma'),
                   subtitle: localText(
                     context,
                     'uiAMaterial3ExpressiveDesktopDateAndStatusOnTopADockAtTheBottomCentre',

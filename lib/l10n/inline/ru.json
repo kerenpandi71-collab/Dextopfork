@@ -1612,5 +1612,10 @@
   "uiPressToSwitchHoldForSplitScreen": "Нажмите — переключить, удерживайте — два окна",
   "uiSplitZoomAndFullScreen": "Два окна, масштаб и полный экран",
   "uiClosesThePageOrGoesBackInAnApp": "Закрывает страницу, в приложении — назад",
-  "uiTheBarAndGesturePractice": "Панель и тренировка жестов"
+  "uiTheBarAndGesturePractice": "Панель и тренировка жестов",
+  "uiDextopPlasma": "Dextop Plasma",
+  "uiExit": "Выход",
+  "uiExitDextopBookMini": "Выйти из Dextop Book Mini?",
+  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Доступ Dextop ещё не готов. Предоставьте его и выберите «Повторить».",
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Доступ Dextop ещё не готов. Установите Shizuku и запустите его."
 }

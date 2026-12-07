@@ -1612,5 +1612,10 @@
   "uiPressToSwitchHoldForSplitScreen": "눌러서 전환, 길게 눌러 2분할",
   "uiSplitZoomAndFullScreen": "2분할 · 확대 · 전체 화면",
   "uiClosesThePageOrGoesBackInAnApp": "페이지 닫기, 앱에서는 뒤로",
-  "uiTheBarAndGesturePractice": "바 사용법과 조작 연습"
+  "uiTheBarAndGesturePractice": "바 사용법과 조작 연습",
+  "uiDextopPlasma": "Dextop Plasma",
+  "uiExit": "종료",
+  "uiExitDextopBookMini": "Dextop Book Mini를 종료할까요?",
+  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop 접근 권한이 아직 준비되지 않았습니다. 권한을 허용한 뒤 다시 시도를 선택하세요.",
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop 접근 권한이 아직 준비되지 않았습니다. Shizuku를 설치하고 실행하세요."
 }
