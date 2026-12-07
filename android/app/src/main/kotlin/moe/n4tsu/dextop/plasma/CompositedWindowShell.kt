@@ -2560,7 +2560,9 @@ internal abstract class CompositedWindowShell(
         override fun run() {
             if (!running) return
             pollLinuxPointerCapture()
-            handler.postDelayed(this, 100)
+            // The fast cadence only matters while a Linux window can capture the pointer;
+            // otherwise (an Android game filling the screen) it is just main-thread wakeups.
+            handler.postDelayed(this, if (windows.any { it.linuxContainer != null && !it.minimized }) 100L else 1_000L)
         }
     }
     private var capturePollBusy = false

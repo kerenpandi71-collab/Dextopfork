@@ -226,7 +226,7 @@ internal class BookUi(
     /** The panel open now (quick, notifications, clock, media), to light its status-bar button. */
     var openPanel by mutableStateOf<String?>(null)
     private var dnd by mutableStateOf(false)
-    private var alwaysShowTaskbar by mutableStateOf(BookStore.flag(context, BookStore.ALWAYS_SHOW_TASKBAR, true))
+    private var alwaysShowTaskbar by mutableStateOf(BookStore.flag(context, BookStore.ALWAYS_SHOW_TASKBAR, false))
     private var desktopIcons by mutableStateOf(BookStore.flag(context, BookStore.DESKTOP_ICONS, true))
     private var liveActivity by mutableStateOf(BookStore.flag(context, BookStore.LIVE_ACTIVITY, true))
     private var notificationIcons by mutableStateOf(BookStore.flag(context, BookStore.NOTIFICATION_ICONS, true))
@@ -378,7 +378,7 @@ internal class BookUi(
 
     private fun reloadStore() {
         val wasAlways = alwaysShowTaskbar
-        alwaysShowTaskbar = BookStore.flag(context, BookStore.ALWAYS_SHOW_TASKBAR, true)
+        alwaysShowTaskbar = BookStore.flag(context, BookStore.ALWAYS_SHOW_TASKBAR, false)
         desktopIcons = BookStore.flag(context, BookStore.DESKTOP_ICONS, true)
         liveActivity = BookStore.flag(context, BookStore.LIVE_ACTIVITY, true)
         notificationIcons = BookStore.flag(context, BookStore.NOTIFICATION_ICONS, true)
@@ -410,7 +410,9 @@ internal class BookUi(
                     dnd = silent
                 }
             }
-            handler.postDelayed(this, 4_000L)
+            // While a window covers the dock (a game fills the screen) the media panel is not
+            // visible: read far less often until the desktop is back.
+            handler.postDelayed(this, if (dockCovered) 15_000L else 4_000L)
         }
     }
 
@@ -638,7 +640,9 @@ internal class BookUi(
     @Composable
     private fun StatusBar() {
         if (!shown) return
-        val now = rememberNow()
+        // A minute-precision clock needs no per-second ticking: one read a quarter minute keeps
+        // it correct and stops fifteen recompositions a minute while a game fills the screen.
+        val now = rememberNow(15_000L)
         // Over the wallpaper: light text with a soft shadow.
         val style = MaterialTheme.typography.labelLarge.copy(color = Color.White,
             shadow = Shadow(Color(0x80000000), Offset(0f, 1f), 4f))

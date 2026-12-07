@@ -279,7 +279,7 @@ internal class BookSettingsContent(
     private fun TaskbarPage() {
         BookGroup(null, listOf(
             { shape -> BookSwitchItem(tr("uiAlwaysShowTaskbar8dd4e498"),
-                BookStore.flag(context, BookStore.ALWAYS_SHOW_TASKBAR, true), { BookStore.setFlag(context, BookStore.ALWAYS_SHOW_TASKBAR, it); tick++ },
+                BookStore.flag(context, BookStore.ALWAYS_SHOW_TASKBAR, false), { BookStore.setFlag(context, BookStore.ALWAYS_SHOW_TASKBAR, it); tick++ },
                 shape, summary = tr("uiWhenOffItHidesWhileAWindowOverlapsItAndComesBackAtTheBottomEdge"), symbol = "dock_to_bottom") },
         ))
         val pinned = host.pinnedApps()

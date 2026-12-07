@@ -97,7 +97,7 @@ internal object BookStore {
     const val NOTIFICATION_ICONS = "notification_icons"
     const val LAUNCHER_EXPANDED = "launcher_expanded"
 
-    val appearanceFlags = mapOf(ALWAYS_SHOW_TASKBAR to true, DESKTOP_ICONS to true,
+    val appearanceFlags = mapOf(ALWAYS_SHOW_TASKBAR to false, DESKTOP_ICONS to true,
         LIVE_ACTIVITY to true, NOTIFICATION_ICONS to true, LAUNCHER_EXPANDED to false)
     fun appearance(context: Context): Map<String, Any> = appearanceFlags.mapValues { (key, default) ->
         flag(context, key, default)
