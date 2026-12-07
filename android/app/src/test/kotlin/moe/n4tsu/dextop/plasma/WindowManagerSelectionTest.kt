@@ -4,9 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class WindowManagerSelectionTest {
-    @Test fun freshAndRetiredSelectionsUseBook() {
+    @Test fun freshAndRetiredSelectionsUseTheCompositedDesktop() {
         for (value in listOf(null, "dextop_plasma", "dextop_plasma_v2", "dextop_book", "unknown")) {
-            assertEquals("dextop_book", WindowManagerSelection.normalize(value))
+            assertEquals("dextop_plasma_v2", WindowManagerSelection.normalize(value))
         }
     }
     @Test fun explicitSystemSelectionRemainsAvailable() {
