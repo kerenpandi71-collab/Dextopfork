@@ -1167,10 +1167,10 @@ internal class BookUi(
                             val dx = (moved.x / cell).roundToInt()
                             val dy = (moved.y / cell).roundToInt()
                             var c = from.column; var r = from.row; var w = from.columns; var h = from.rows
-                            if (dl != 0) { val d = dx.coerceIn(-from.column, from.columns - minW); c += d; w -= d }
-                            if (dr != 0) w = (from.columns + dx).coerceIn(minW, gridColumns() - from.column)
-                            if (dt != 0) { val d = dy.coerceIn(-from.row, from.rows - minH); r += d; h -= d }
-                            if (db != 0) h = (from.rows + dy).coerceIn(minH, gridRows() - from.row)
+                            if (dl != 0) { val d = dx.coerceIn(-from.column, (from.columns - minW).coerceAtLeast(-from.column)); c += d; w -= d }
+                            if (dr != 0) w = (from.columns + dx).coerceIn(minW, (gridColumns() - from.column).coerceAtLeast(minW))
+                            if (dt != 0) { val d = dy.coerceIn(-from.row, (from.rows - minH).coerceAtLeast(-from.row)); r += d; h -= d }
+                            if (db != 0) h = (from.rows + dy).coerceIn(minH, (gridRows() - from.row).coerceAtLeast(minH))
                             val next = GridSpot(c, r, w, h)
                             if (BookStore.taken(context, widget.appWidgetId).none { it.overlaps(next) }) resizeSpot = next
                         }
@@ -1672,10 +1672,10 @@ internal class BookUi(
                     val r = Rect(window.frame)
                     val dx = amount.x.roundToInt()
                     val dy = amount.y.roundToInt()
-                    if (dl != 0) r.left = (r.left + dx).coerceIn(work.left, r.right - minW)
-                    if (dr != 0) r.right = (r.right + dx).coerceIn(r.left + minW, work.right)
-                    if (dt != 0) r.top = (r.top + dy).coerceIn(work.top, r.bottom - minH)
-                    if (db != 0) r.bottom = (r.bottom + dy).coerceIn(r.top + minH, work.bottom)
+                    if (dl != 0) r.left = (r.left + dx).coerceIn(work.left, (r.right - minW).coerceAtLeast(work.left))
+                    if (dr != 0) r.right = (r.right + dx).coerceIn((r.left + minW).coerceAtMost(work.right), work.right)
+                    if (dt != 0) r.top = (r.top + dy).coerceIn(work.top, (r.bottom - minH).coerceAtLeast(work.top))
+                    if (db != 0) r.bottom = (r.bottom + dy).coerceIn((r.top + minH).coerceAtMost(work.bottom), work.bottom)
                     window.frame = r
                 }
             })
