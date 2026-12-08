@@ -1617,5 +1617,16 @@
   "uiExit": "Выход",
   "uiExitDextopBookMini": "Выйти из Dextop Book Mini?",
   "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Доступ Dextop ещё не готов. Предоставьте его и выберите «Повторить».",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Доступ Dextop ещё не готов. Установите Shizuku и запустите его."
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Доступ Dextop ещё не готов. Установите Shizuku и запустите его.",
+  "uiThisPC": "Этот компьютер",
+  "uiRecycleBin": "Корзина",
+  "uiRecycleBinIsEmpty": "Корзина пуста",
+  "uiGoogleChrome": "Google Chrome",
+  "uiYouTube": "YouTube",
+  "uiDiscord": "Discord",
+  "uiFileManager": "Файловый менеджер",
+  "uiFinder": "Finder",
+  "uiWeatherJakarta": "28°C · Джакарта",
+  "uiExitDextopDesk": "Выйти из Dextop Desk?",
+  "uiNotInstalled": "Не установлено"
 }

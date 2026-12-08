@@ -101,3 +101,22 @@ jobs:
           path: build/app/outputs/flutter-apk/app-arm64-v8a-book-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build the Desk release APK
+        env:
+          DEXTOP_KEYSTORE_FILE: dextop-ci.jks
+          DEXTOP_KEY_ALIAS: dextop
+          DEXTOP_STORE_PASSWORD: dextop-ci
+          DEXTOP_KEY_PASSWORD: dextop-ci
+        run: |
+          flutter build apk --flavor desk --split-per-abi \
+            --target-platform android-arm64 \
+            --obfuscate --split-debug-info=build/symbols
+
+      - name: Upload the Desk release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dextop-desk-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-desk-release.apk
+          if-no-files-found: error
+          retention-days: 14

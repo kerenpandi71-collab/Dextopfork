@@ -1617,5 +1617,16 @@
   "uiExit": "終了",
   "uiExitDextopBookMini": "Dextop Book Mini を終了しますか？",
   "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop のアクセスの準備ができていません。許可してから再試行を選んでください。",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop のアクセスの準備ができていません。Shizuku をインストールして起動してください。"
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop のアクセスの準備ができていません。Shizuku をインストールして起動してください。",
+  "uiThisPC": "このPC",
+  "uiRecycleBin": "ごみ箱",
+  "uiRecycleBinIsEmpty": "ごみ箱は空です",
+  "uiGoogleChrome": "Google Chrome",
+  "uiYouTube": "YouTube",
+  "uiDiscord": "Discord",
+  "uiFileManager": "ファイルマネージャー",
+  "uiFinder": "Finder",
+  "uiWeatherJakarta": "28°C · ジャカルタ",
+  "uiExitDextopDesk": "Dextop Desk を終了しますか？",
+  "uiNotInstalled": "未インストール"
 }

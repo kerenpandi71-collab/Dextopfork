@@ -89,6 +89,13 @@ android {
             buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"book\"")
             buildConfigField("boolean", "EMBEDDED_STELLAR", "true")
         }
+        // Dextop Desk mini: the standalone virtual-display desktop (Mac-style UI).
+        create("desk") {
+            dimension = "distribution"
+            applicationId = "com.kerenpandi71.dextopdesk"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"desk\"")
+            buildConfigField("boolean", "EMBEDDED_STELLAR", "true")
+        }
     }
 
     buildFeatures {

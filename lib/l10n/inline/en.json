@@ -1617,5 +1617,16 @@
   "uiExit": "Exit",
   "uiExitDextopBookMini": "Exit Dextop Book Mini?",
   "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop's access is not ready. Grant it, then select Retry.",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop's access is not ready. Install Shizuku and start it."
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop's access is not ready. Install Shizuku and start it.",
+  "uiThisPC": "This PC",
+  "uiRecycleBin": "Recycle Bin",
+  "uiRecycleBinIsEmpty": "The Recycle Bin is empty",
+  "uiGoogleChrome": "Google Chrome",
+  "uiYouTube": "YouTube",
+  "uiDiscord": "Discord",
+  "uiFileManager": "File Manager",
+  "uiFinder": "Finder",
+  "uiWeatherJakarta": "28°C · Jakarta",
+  "uiExitDextopDesk": "Exit Dextop Desk?",
+  "uiNotInstalled": "Not installed"
 }

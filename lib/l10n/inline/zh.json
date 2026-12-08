@@ -1617,5 +1617,16 @@
   "uiExit": "退出",
   "uiExitDextopBookMini": "退出 Dextop Book Mini？",
   "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop 的访问权限尚未就绪。请先授权，然后选择重试。",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop 的访问权限尚未就绪。请安装并启动 Shizuku。"
+  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop 的访问权限尚未就绪。请安装并启动 Shizuku。",
+  "uiThisPC": "此电脑",
+  "uiRecycleBin": "回收站",
+  "uiRecycleBinIsEmpty": "回收站是空的",
+  "uiGoogleChrome": "Google Chrome",
+  "uiYouTube": "YouTube",
+  "uiDiscord": "Discord",
+  "uiFileManager": "文件管理器",
+  "uiFinder": "Finder",
+  "uiWeatherJakarta": "28°C · 雅加达",
+  "uiExitDextopDesk": "退出 Dextop Desk？",
+  "uiNotInstalled": "未安装"
 }
