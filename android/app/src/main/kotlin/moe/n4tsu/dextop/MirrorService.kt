@@ -1360,6 +1360,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
     private var overlayTextInputActive = false
     private var cursorX = 960f
     private var cursorY = 540f
+    private val mouseTransform = Matrix()
     private var lastX = 0f
     private var lastY = 0f
     private var touchStartX = 0f
@@ -12061,11 +12062,19 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         return runCatching {
             val event = MotionEvent.obtain(source)
             val region = regionFor(view)
-            event.transform(Matrix().apply {
+            event.transform(mouseTransform.apply {
                 setScale(region.width() / view.width, region.height() / view.height)
                 postTranslate(region.left, region.top)
             })
-            check(inputDispatcher.send(event, targetDisplayId))
+            // Movement streams per frame; injecting them synchronously stalls
+            // the input listener behind a binder round trip each time.
+            if (event.actionMasked == MotionEvent.ACTION_MOVE ||
+                event.actionMasked == MotionEvent.ACTION_HOVER_MOVE
+            ) {
+                inputDispatcher.send(event, targetDisplayId, waitForResult = false)
+            } else {
+                check(inputDispatcher.send(event, targetDisplayId))
+            }
 
             cursorX = event.x.coerceIn(0f, targetWidth - 1f)
             cursorY = event.y.coerceIn(0f, targetHeight - 1f)
@@ -12214,15 +12223,26 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
                 )
             }
             try {
-                check(inputDispatcher.send(event, targetDisplayId)) {
-                    moe.n4tsu.dextop.InlineStrings.format(moe.n4tsu.dextop.localText("uiInputManagerRejectedMultiTouchEventAction0"), event.actionMasked)
+                // MOVE frames arrive at the panel's refresh rate while gaming;
+                // WAIT_FOR_RESULT would park the touch listener on a synchronous
+                // binder round trip for every one of them. DOWN/UP/CANCEL stay
+                // synchronous so a stream rejected by the target display is
+                // still detected and reported at its boundaries.
+                if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+                    inputDispatcher.send(event, targetDisplayId, waitForResult = false)
+                } else {
+                    check(inputDispatcher.send(event, targetDisplayId)) {
+                        moe.n4tsu.dextop.InlineStrings.format(moe.n4tsu.dextop.localText("uiInputManagerRejectedMultiTouchEventAction0"), event.actionMasked)
+                    }
                 }
                 injectedDirectTouchActive = when (event.actionMasked) {
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> false
                     else -> true
                 }
                 lastInjectedDirectTouch?.recycle()
-                lastInjectedDirectTouch = if (injectedDirectTouchActive) MotionEvent.obtain(event) else null
+                // The snapshot only feeds CANCEL's pointer shape; copying the
+                // MOVE history batches would double the per-frame allocation.
+                lastInjectedDirectTouch = if (injectedDirectTouchActive) MotionEvent.obtainNoHistory(event) else null
                 if (!injectedDirectTouchActive) {
                     directInjectionDownTime = 0L
                     directSourceDownTime = 0L
