@@ -173,7 +173,7 @@ object EmbeddedPrivilegeServer {
                     true
                 }
                 EmbeddedPrivilegeProtocol.transactBinder -> {
-                    val target = data.readStrongBinder() ?: error("Missing binder")
+                    val target = data.readStrongBinder() ?: error(moe.n4tsu.dextop.NativeStrings.text("nativeEmbeddedMissingBinder"))
                     val remoteCode = data.readInt()
                     val remoteFlags = data.readInt()
                     val nested = Parcel.obtain()

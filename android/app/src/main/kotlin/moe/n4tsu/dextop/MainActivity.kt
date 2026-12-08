@@ -441,21 +441,6 @@ open class MainActivity : FlutterActivity() {
                     MirrorService.reloadPlasmaSettings()
                     result.success(null)
                 }
-                "bookSettings" -> result.success(moe.n4tsu.dextop.plasma.BookStore.appearance(this))
-                "setBookSetting" -> runCatching {
-                    val key = call.argument<String>("key") ?: error(moe.n4tsu.dextop.localText("uiASettingKeyIsRequired"))
-                    val store = moe.n4tsu.dextop.plasma.BookStore
-                    if (key == "display_scale") {
-                        val value = call.argument<Int>("value") ?: error(moe.n4tsu.dextop.localText("uiAScaleIsRequired"))
-                        require(value in setOf(0, 100, 125, 150, 175, 200))
-                        store.setDisplayScale(this, value)
-                        MirrorService.displayScaleChanged()
-                    } else {
-                        require(key in store.appearanceFlags)
-                        store.setFlag(this, key, call.argument<Boolean>("value") ?: error(moe.n4tsu.dextop.localText("uiABooleanIsRequired")))
-                    }
-                    store.appearance(this)
-                }.onSuccess(result::success).onFailure { result.error("BOOK_SETTING", it.message, null) }
                 "activeWindowManager" -> result.success(MirrorService.activeWindowManager())
                 "start" -> startDisplay(call.arguments as? Map<*, *>, result)
                 "currentDeviceDisplayProfile" -> {
@@ -752,6 +737,17 @@ open class MainActivity : FlutterActivity() {
                 "recovery" -> result.success(SessionJournal(this).snapshot())
                 "clearRecovery" -> discardRecovery(result)
                 "openAccessibility" -> openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS, result)
+                "openOverlaySettings" -> {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { startActivity(intent) }
+                        .onSuccess { result.success(null) }
+                        .onFailure { result.error("settings", it.message, null) }
+                }
+                "openBatteryOptimizationSettings" ->
+                    openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, result)
                 "openWirelessDebugging" -> openWirelessDebuggingSettings(result)
                 "openWirelessDebuggingSettingsOnly" -> openSystemWirelessDebuggingSettings(result)
                 "requestEmbeddedNotificationPermission" -> requestEmbeddedNotificationPermission(result)
@@ -931,6 +927,14 @@ open class MainActivity : FlutterActivity() {
             ,"appVersion" to packageInfo.versionName.orEmpty()
             ,"desktopMode" to DesktopEnvironmentRegistry.current().displayName
             ,"defaultWindowManager" to DesktopEnvironmentRegistry.current().defaultWindowManager
+            ,"canDrawOverlays" to (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
+                )
+            ,"ignoringBatteryOptimizations" to (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                    (getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager)
+                        ?.isIgnoringBatteryOptimizations(packageName) == true
+                )
         )
         return status
     }

@@ -35,64 +35,58 @@ extension _SettingsContent on _HomeScreenState {
                     M3EIcons.display_settings_outlined,
                     l.display,
                     currentLocalizations().uiSecureDisplayFoldable,
-                    _unlessLinuxOnly(() => _openDisplaySettings(l)),
+                    () => _openDisplaySettings(l),
                   ),
                   if (carCompanionInstalled)
                     _categoryTile(
                       M3EIcons.directions_car_outlined,
                       l.autoSettingsTitle,
                       l.autoSettingsDescription,
-                      _unlessLinuxOnly(
-                        () => Navigator.of(context)
-                            .push(dextopRoute<void>(const AutoSettingsPage())),
-                      ),
+                      () => Navigator.of(context)
+                          .push(dextopRoute<void>(const AutoSettingsPage())),
                     ),
                   _categoryTile(
                     M3EIcons.mouse_outlined,
                     l.mouseSettingsTitle,
                     l.mouseSettingsDescription,
-                    _unlessLinuxOnly(() => _openMouseSettings(l)),
+                    () => _openMouseSettings(l),
                   ),
                   _categoryTile(
                     M3EIcons.keyboard_alt_outlined,
                     l.keyboardSettingsTitle,
                     l.keyboardSettingsDescription,
-                    _unlessLinuxOnly(
                       () => Navigator.of(context).push(
                         dextopRoute<void>(
                           KeyboardSettingsPage(isRunning: active),
                         ),
                       ),
                     ),
-                  ),
                   _categoryTile(
                     M3EIcons.apps_outlined,
                     currentLocalizations().uiAppLauncherSettings,
                     currentLocalizations()
                         .uiManageLaunchedAppsAndConfigurations,
-                    _unlessLinuxOnly(
                       () => _openFeatureCategory('apps', launcherOnly: true),
                     ),
-                  ),
                   _categoryTile(
                     M3EIcons.gesture_rounded,
                     currentLocalizations().uiInputAndGestures,
                     currentLocalizations()
                         .uiTapPressAndHoldMultiFingerOperation,
-                    _unlessLinuxOnly(() => _openFeatureCategory('interaction')),
+                    () => _openFeatureCategory('interaction'),
                   ),
                   _categoryTile(
                     M3EIcons.monitor_heart_outlined,
                     currentLocalizations().uiConditionAndDiagnosis,
                     currentLocalizations().uiPerformanceCompatibility,
-                    _unlessLinuxOnly(() => _openFeatureCategory('status')),
+                    () => _openFeatureCategory('status'),
                   ),
                   _categoryTile(
                     M3EIcons.devices_outlined,
                     currentLocalizations().uiTerminalAndPermissions,
                     currentLocalizations()
                         .uiDeviceInformationDesktopModeAccessibility,
-                    _unlessLinuxOnly(() => _openDeviceSettings(l)),
+                    () => _openDeviceSettings(l),
                   ),
                   _categoryTile(
                     M3EIcons.info_outline_rounded,
@@ -112,9 +106,7 @@ extension _SettingsContent on _HomeScreenState {
                           isRunning: active,
                           onExperimentalFeaturesChanged: _loadHomeSelections,
                           receivePreReleases: receivePreReleases,
-                          onReceivePreReleasesChanged: isPlayDistribution
-                              ? null
-                              : _setReceivePreReleases,
+                          onReceivePreReleasesChanged: _setReceivePreReleases,
                         ),
                       ),
                     ),
@@ -254,7 +246,7 @@ extension _SettingsContent on _HomeScreenState {
                                         desktopSettingsSection ==
                                             'diagnostics'));
                             final enabled =
-                                !widget.linuxOnly || item.$1 == 'about';
+                                item.$1 == 'about';
                             final fg = !enabled
                                 ? colors.onSurfaceVariant.withValues(
                                     alpha: 0.38,
@@ -481,9 +473,7 @@ extension _SettingsContent on _HomeScreenState {
               mutate(() => desktopSettingsSection = 'diagnostics'),
           onExperimentalFeaturesChanged: _loadHomeSelections,
           receivePreReleases: receivePreReleases,
-          onReceivePreReleasesChanged: isPlayDistribution
-              ? null
-              : _setReceivePreReleases,
+          onReceivePreReleasesChanged: _setReceivePreReleases,
         ),
         'samsung' => SamsungDesktopSettingsPage(
           bridge: bridge,
@@ -496,9 +486,6 @@ extension _SettingsContent on _HomeScreenState {
         ),
       };
 
-  /// Settings that need Dextop's setup are unavailable while only Linux is set up.
-  VoidCallback? _unlessLinuxOnly(VoidCallback action) =>
-      widget.linuxOnly ? null : action;
 
   M3EListItem _categoryTile(
     IconData icon,
@@ -540,7 +527,6 @@ extension _SettingsContent on _HomeScreenState {
   }
 
   void _openDisplaySettings(AppLocalizations l) {
-    AppAnalytics.screen('display_settings');
     Navigator.of(context).push(
       dextopRoute<void>(
         StatefulBuilder(
@@ -558,7 +544,6 @@ extension _SettingsContent on _HomeScreenState {
   }
 
   void _openMouseSettings(AppLocalizations l) {
-    AppAnalytics.screen('mouse_settings');
     Navigator.of(context).push(
       dextopRoute<void>(MouseSettingsPage(bridge: bridge, isRunning: active)),
     );
@@ -596,17 +581,6 @@ extension _SettingsContent on _HomeScreenState {
             supportingText: _windowManagerLabel(l, windowManager),
             onTap: () => _selectWindowManager(context, l, updateRoute),
           ),
-          if (windowManager != 'system')
-            M3EListItem(
-              leading: const Icon(M3EIcons.palette_outlined),
-              headline: localText(context, 'uiDextopBook'),
-              supportingText: localText(
-                context,
-                'uiAppearanceTaskbarAndStartMenu',
-              ),
-              onTap: () => Navigator.of(context)
-                  .push(dextopRoute<void>(BookSettingsPage(bridge: bridge))),
-            ),
           M3EListItem(
             leading: const Icon(M3EIcons.cast_rounded),
             headline: currentLocalizations().castMode,
@@ -658,9 +632,9 @@ extension _SettingsContent on _HomeScreenState {
 
   String _windowManagerLabel(AppLocalizations l, String value) =>
       switch (value) {
-        'dextop_plasma' => 'Dextop Book',
-        'dextop_plasma_v2' => 'Dextop Book',
-        'dextop_book' => 'Dextop Book',
+        'dextop_plasma' => localText(context, 'uiDextopPlasma'),
+        'dextop_plasma_v2' => localText(context, 'uiDextopPlasma'),
+        'dextop_book' => localText(context, 'uiDextopPlasma'),
         _ => l.windowManagerSystem,
       };
 
@@ -689,10 +663,10 @@ extension _SettingsContent on _HomeScreenState {
                   onChanged: (choice) => Navigator.pop(dialogContext, choice),
                 ),
                 DextopChoice<String>(
-                  value: 'dextop_book',
+                  value: 'dextop_plasma_v2',
                   groupValue: windowManager,
                   allowReselect: true,
-                  title: localText(context, 'uiDextopBook'),
+                  title: localText(context, 'uiDextopPlasma'),
                   subtitle: localText(
                     context,
                     'uiAMaterial3ExpressiveDesktopDateAndStatusOnTopADockAtTheBottomCentre',
@@ -807,7 +781,6 @@ extension _SettingsContent on _HomeScreenState {
   }
 
   void _openDeviceSettings(AppLocalizations l) {
-    AppAnalytics.screen('device_and_permissions');
     Navigator.of(context).push(
       dextopRoute<void>(
         Scaffold(

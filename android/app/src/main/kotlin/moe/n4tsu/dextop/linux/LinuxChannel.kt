@@ -41,7 +41,7 @@ internal class LinuxChannel(private val context: Context, messenger: BinaryMesse
                     "privilege" to LinuxContainerClient.privilegeAvailable(context),
                     "connected" to LinuxContainerClient.connected,
                     "executionMode" to LinuxExecutionMode.read(context),
-                    "plasmaV2" to (WindowManagerSelection.current(context) in setOf(WindowManagerSelection.DEXTOP_PLASMA_V2, WindowManagerSelection.DEXTOP_BOOK)),
+                    "plasmaV2" to (WindowManagerSelection.current(context) == WindowManagerSelection.DEXTOP_PLASMA_V2),
                 ))
                 "offlineOverview" -> Thread {
                     val snapshot = runCatching {

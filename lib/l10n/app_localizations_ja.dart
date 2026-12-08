@@ -3183,4 +3183,82 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get uiFloatingMenuButtonHint =>
       '画面を指でタッチすると、メニューを開くボタンが数秒間表示されます。ドラッグで好きな位置に置け、端の近くで離すと端に付きます';
+
+  @override
+  String get permissionsTabTitle => '権限';
+
+  @override
+  String get permissionsTabIntro => 'デスクトップ環境の構築に必要な設定を許可してください。';
+
+  @override
+  String get permissionsGranted => '許可済み';
+
+  @override
+  String get permissionsNotGranted => '未許可';
+
+  @override
+  String get permissionsActionGrant => '許可する';
+
+  @override
+  String get permissionsOpenSettings => '設定を開く';
+
+  @override
+  String get permissionsSecureSettingsTitle => 'セキュア設定の書き込み';
+
+  @override
+  String get permissionsSecureSettingsDescription =>
+      'Dextop がシステムの表示設定を変更できるようにします。Shizuku などの特権プロバイダーから許可してください。';
+
+  @override
+  String get permissionsWirelessDebuggingTitle => 'ワイヤレスデバッグ';
+
+  @override
+  String get permissionsWirelessDebuggingDescription =>
+      '内蔵特権プロバイダーのペアリングに使用します。';
+
+  @override
+  String get permissionsOverlayTitle => '他のアプリの上に表示';
+
+  @override
+  String get permissionsOverlayDescription =>
+      '他のアプリの上にデスクトップのオーバーレイを表示するために必要です。';
+
+  @override
+  String get permissionsNotificationsTitle => '通知';
+
+  @override
+  String get permissionsNotificationsDescription =>
+      'バックグラウンドで実行中のデスクトップセッションを表示し続けます。';
+
+  @override
+  String get permissionsBatteryTitle => 'バッテリー最適化';
+
+  @override
+  String get permissionsBatteryDescription =>
+      '画面がオフになってもデスクトップが動作し続けるよう Dextop を除外します。';
+
+  @override
+  String get permissionsAccessibilityTitle => 'ユーザー補助';
+
+  @override
+  String get permissionsAccessibilityDescription =>
+      'Dextop サービスのユーザー補助設定を開きます。';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing => '仮想デバイスを作成できませんでした';
+
+  @override
+  String get nativeAutoRuntimeGone => '特権ランタイムが切断されました';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable => '仮想デバイスにシェルとしてアクセスできません';
+
+  @override
+  String get nativeCompanionAssociationFailed => 'コンパニオンデバイスの関連付けに失敗しました';
+
+  @override
+  String get nativeEmbeddedMissingBinder => '特権プロトコルのバインダーがありません';
+
+  @override
+  String get nativeDextopMenu => 'Dextop メニュー';
 }

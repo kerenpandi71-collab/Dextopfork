@@ -6196,6 +6196,150 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'画面を指でタッチすると、メニューを開くボタンが数秒間表示されます。ドラッグで好きな位置に置け、端の近くで離すと端に付きます'**
   String get uiFloatingMenuButtonHint;
+
+  /// No description provided for @permissionsTabTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'権限'**
+  String get permissionsTabTitle;
+
+  /// No description provided for @permissionsTabIntro.
+  ///
+  /// In ja, this message translates to:
+  /// **'デスクトップ環境の構築に必要な設定を許可してください。'**
+  String get permissionsTabIntro;
+
+  /// No description provided for @permissionsGranted.
+  ///
+  /// In ja, this message translates to:
+  /// **'許可済み'**
+  String get permissionsGranted;
+
+  /// No description provided for @permissionsNotGranted.
+  ///
+  /// In ja, this message translates to:
+  /// **'未許可'**
+  String get permissionsNotGranted;
+
+  /// No description provided for @permissionsActionGrant.
+  ///
+  /// In ja, this message translates to:
+  /// **'許可する'**
+  String get permissionsActionGrant;
+
+  /// No description provided for @permissionsOpenSettings.
+  ///
+  /// In ja, this message translates to:
+  /// **'設定を開く'**
+  String get permissionsOpenSettings;
+
+  /// No description provided for @permissionsSecureSettingsTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'セキュア設定の書き込み'**
+  String get permissionsSecureSettingsTitle;
+
+  /// No description provided for @permissionsSecureSettingsDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'Dextop がシステムの表示設定を変更できるようにします。Shizuku などの特権プロバイダーから許可してください。'**
+  String get permissionsSecureSettingsDescription;
+
+  /// No description provided for @permissionsWirelessDebuggingTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'ワイヤレスデバッグ'**
+  String get permissionsWirelessDebuggingTitle;
+
+  /// No description provided for @permissionsWirelessDebuggingDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'内蔵特権プロバイダーのペアリングに使用します。'**
+  String get permissionsWirelessDebuggingDescription;
+
+  /// No description provided for @permissionsOverlayTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'他のアプリの上に表示'**
+  String get permissionsOverlayTitle;
+
+  /// No description provided for @permissionsOverlayDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'他のアプリの上にデスクトップのオーバーレイを表示するために必要です。'**
+  String get permissionsOverlayDescription;
+
+  /// No description provided for @permissionsNotificationsTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'通知'**
+  String get permissionsNotificationsTitle;
+
+  /// No description provided for @permissionsNotificationsDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'バックグラウンドで実行中のデスクトップセッションを表示し続けます。'**
+  String get permissionsNotificationsDescription;
+
+  /// No description provided for @permissionsBatteryTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'バッテリー最適化'**
+  String get permissionsBatteryTitle;
+
+  /// No description provided for @permissionsBatteryDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'画面がオフになってもデスクトップが動作し続けるよう Dextop を除外します。'**
+  String get permissionsBatteryDescription;
+
+  /// No description provided for @permissionsAccessibilityTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'ユーザー補助'**
+  String get permissionsAccessibilityTitle;
+
+  /// No description provided for @permissionsAccessibilityDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'Dextop サービスのユーザー補助設定を開きます。'**
+  String get permissionsAccessibilityDescription;
+
+  /// No description provided for @nativeAutoVirtualDeviceMissing.
+  ///
+  /// In ja, this message translates to:
+  /// **'仮想デバイスを作成できませんでした'**
+  String get nativeAutoVirtualDeviceMissing;
+
+  /// No description provided for @nativeAutoRuntimeGone.
+  ///
+  /// In ja, this message translates to:
+  /// **'特権ランタイムが切断されました'**
+  String get nativeAutoRuntimeGone;
+
+  /// No description provided for @nativeAutoShellDeviceUnreachable.
+  ///
+  /// In ja, this message translates to:
+  /// **'仮想デバイスにシェルとしてアクセスできません'**
+  String get nativeAutoShellDeviceUnreachable;
+
+  /// No description provided for @nativeCompanionAssociationFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'コンパニオンデバイスの関連付けに失敗しました'**
+  String get nativeCompanionAssociationFailed;
+
+  /// No description provided for @nativeEmbeddedMissingBinder.
+  ///
+  /// In ja, this message translates to:
+  /// **'特権プロトコルのバインダーがありません'**
+  String get nativeEmbeddedMissingBinder;
+
+  /// No description provided for @nativeDextopMenu.
+  ///
+  /// In ja, this message translates to:
+  /// **'Dextop メニュー'**
+  String get nativeDextopMenu;
 }
 
 class _AppLocalizationsDelegate

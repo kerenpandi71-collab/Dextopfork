@@ -94,19 +94,9 @@ internal interface V2WindowHost {
     val windowShadows: Boolean get() = true
     /** Corner radius of the window outline in pixels, or a negative value for the desktop default. */
     fun windowCornerRadius(): Float = -1f
-    /** [window]'s corner radius: Book draws maximized and tiled windows square. */
-    fun windowCornerRadius(window: V2Window): Float = windowCornerRadius()
-    /** Book: the snap layouts offered from the maximize button, under [anchor] (screen pixels). */
-    fun showSnapMenu(window: V2Window, anchor: RectF) {}
-    /** Book: maximized and tiled windows lie flat, without a shadow over their neighbours. */
-    fun flatWindow(window: V2Window): Boolean = false
-    /** Book: each corner's radius (top left, top right, bottom right, bottom left), or null for [windowCornerRadius]. */
-    fun windowCorners(window: V2Window): FloatArray? = null
     /** Android application windows get a Back button (Linux windows have their own controls). */
     fun hasBackButton(window: V2Window): Boolean = false
     fun goBack(window: V2Window) {}
-    /** Dextop Book: Material 3 title bars (tonal circular buttons, title at the start). */
-    val bookStyle: Boolean get() = false
 }
 
 /**
@@ -152,7 +142,7 @@ internal class V2Window(
     var pendingAdoption: TaskSnapshot? = null
     /** Intent to start instead of the package's launcher activity (settings screens). */
     var launchIntent: android.content.Intent? = null
-    /** The Dextop activity shown (Book's Settings or Widgets), whose icon the window uses. */
+    /** The Dextop activity shown inside the window, whose icon the window uses. */
     var ownComponent: android.content.ComponentName? = null
     /** Another task seen over this window's own on its display, and since when (uptime). */
     var stackedTask = -1
@@ -240,13 +230,22 @@ internal class V2WindowView(
      * than sampled into the host window by TextureView. The transparent TextureView
      * remains the input target, preserving pointer capture and coordinate mapping. */
     private var deckSurface: android.view.SurfaceView? = null
+    private var replacedSurface: Surface? = null
     val usesDeckSurface get() = deckSurface != null
 
+    /**
+     * Switches the window's output from a TextureView sampled into the shell
+     * window to a SurfaceView composed by SurfaceFlinger: the application's
+     * display reaches the panel without the per-frame GPU copy. The transparent
+     * TextureView remains the input target, preserving pointer capture and
+     * coordinate mapping.
+     */
     fun enableAutoDeckSurface() {
-        check(window.steamMode != null)
         if (deckSurface != null) return
         host.onSurfaceDestroyed(window)
-        window.surface?.release()
+        // A display already bound to the old surface (a mid-session maximize) keeps
+        // rendering until the SurfaceView's surface rebinds it; release only then.
+        replacedSurface = window.surface
         window.surface = null
         val output = android.view.SurfaceView(context)
         deckSurface = output
@@ -259,11 +258,15 @@ internal class V2WindowView(
                 window.surface = holder.surface
                 holder.surface.setFrameRate(display?.refreshRate ?: 60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
                 host.onSurfaceReady(window, holder.surface, width, height)
+                replacedSurface?.release()
+                replacedSurface = null
                 android.util.Log.i("DextopPlasmaV2", "Deck SurfaceControl ready id=${window.id} ${width}x$height")
             }
             override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
                 host.onSurfaceDestroyed(window)
                 window.surface = null
+                replacedSurface?.release()
+                replacedSurface = null
             }
         })
         contentFrame.addView(output, 0, LayoutParams(-1, -1))
@@ -295,7 +298,7 @@ internal class V2WindowView(
         chrome.orientation = LinearLayout.VERTICAL
         chrome.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                val corners = clientCorners?.takeIf { window.linuxClientDecorated && !window.linuxFullscreen } ?: shownCorners
+                val corners = clientCorners?.takeIf { window.linuxClientDecorated && !window.linuxFullscreen }
                 if (corners != null && corners.any { it != corners[0] }) {
                     // Different corners (a split window keeps its inner ones round): a path outline.
                     cornerPath.reset()
@@ -305,7 +308,7 @@ internal class V2WindowView(
                     outline.setPath(cornerPath)
                     return
                 }
-                val radius = corners?.get(0) ?: host.windowCornerRadius(window)
+                val radius = corners?.get(0) ?: host.windowCornerRadius()
                 outline.setRoundRect(0, 0, view.width, view.height, if (radius >= 0f) radius else 6 * density)
             }
         }
@@ -323,6 +326,12 @@ internal class V2WindowView(
             override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
                 if (usesDeckSurface) return
                 val surface = Surface(texture)
+                // A DEFAULT hint (never FIXED_SOURCE): pinning the client surface
+                // made SurfaceFlinger halve the panel rate whenever a frame missed
+                // its deadline.
+                runCatching {
+                    surface.setFrameRate(display?.refreshRate ?: 60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+                }
                 window.surface = surface
                 host.onSurfaceReady(window, surface, width, height)
                 refreshLinuxViewport()
@@ -334,7 +343,11 @@ internal class V2WindowView(
             }
 
             override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
-                if (usesDeckSurface) return true
+                if (usesDeckSurface) {
+                    replacedSurface?.release()
+                    replacedSurface = null
+                    return true
+                }
                 host.onSurfaceDestroyed(window)
                 window.surface?.release()
                 window.surface = null
@@ -512,7 +525,7 @@ internal class V2WindowView(
         status = panel
     }
 
-    /** The corners follow the window's state (square while maximized or tiled in Book). */
+    /** A path outline for windows whose corners differ from each other. */
     private val cornerPath = android.graphics.Path()
 
     /**
@@ -539,53 +552,12 @@ internal class V2WindowView(
         removeCallbacks(cornerProbe)
         postDelayed(cornerProbe, 250L)
     }
-    /** The corner radii drawn now, animated towards the host's; null without per-corner radii. */
-    private var shownCorners: FloatArray? = null
-    private var cornerTarget: FloatArray? = null
-    private var cornerAnimator: ValueAnimator? = null
-
-    /** The corners follow the window's state; a change rounds or sharpens them smoothly. */
     fun refreshCorners() {
-        val target = host.windowCorners(window)
-        if (target == null) { shownCorners = null; chrome.invalidateOutline(); return }
-        val current = shownCorners
-        if (current == null) { shownCorners = target.copyOf(); cornerTarget = target; chrome.invalidateOutline(); return }
-        if (cornerTarget?.contentEquals(target) == true) { chrome.invalidateOutline(); return }
-        cornerTarget = target
-        val from = current.copyOf()
-        cornerAnimator?.cancel()
-        cornerAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 280L
-            interpolator = android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)
-            addUpdateListener { animator ->
-                val t = animator.animatedValue as Float
-                shownCorners = FloatArray(4) { i -> from[i] + (target[i] - from[i]) * t }
-                chrome.invalidateOutline()
-            }
-            start()
-        }
+        chrome.invalidateOutline()
     }
 
-    private var shadowActive: Boolean? = null
-    private var shadowFlat: Boolean? = null
-
     fun refreshElevation(active: Boolean) {
-        val flat = !host.windowShadows || host.flatWindow(window)
-        if (host.bookStyle) {
-            // Book: a soft Material shadow; the active window rises a little, smoothly.
-            if (active == shadowActive && flat == shadowFlat) return
-            val first = shadowActive == null
-            shadowActive = active
-            shadowFlat = flat
-            chrome.outlineAmbientShadowColor = 0x40000000
-            chrome.outlineSpotShadowColor = 0x59000000
-            chrome.elevation = if (flat) 0f else 4 * density
-            val lift = if (flat || !active) 0f else 6 * density
-            if (first) chrome.translationZ = lift
-            else chrome.animate().translationZ(lift).setDuration(220L).start()
-            titleBar.invalidate()
-            return
-        }
+        val flat = !host.windowShadows
         chrome.elevation = if (flat) 0f else if (active) 22 * density else 9 * density
         titleBar.invalidate()
     }
@@ -799,28 +771,16 @@ internal class V2TitleBar(
             if (next != hovered) {
                 hovered = next
                 animateHover()
-                removeCallbacks(snapMenu)
-                if (next == Button.MAXIMIZE && host.bookStyle) postDelayed(snapMenu, 450L)
             }
             true
         }
     }
 
-    /** Book: resting on (or holding) the maximize button offers the snap layouts. */
-    private val snapMenu = Runnable {
-        val r = buttonRect(Button.MAXIMIZE)
-        val origin = IntArray(2).also(::getLocationOnScreen)
-        pressed = null
-        invalidate()
-        host.showSnapMenu(window, RectF(origin[0] + r.left, origin[1] + r.top, origin[0] + r.right, origin[1] + r.bottom))
-    }
-
     private fun buttonRect(button: Button): RectF {
-        val book = host.bookStyle
-        val size = dp(if (book) 32f else 20f)
-        val gap = dp(if (book) 4f else 6f)
+        val size = dp(20f)
+        val gap = dp(6f)
         val index = when (button) { Button.CLOSE -> 0; Button.MAXIMIZE -> 1; Button.MINIMIZE -> 2; Button.BACK -> 3 }
-        val cx = width - dp(if (book) 10f else 7f) - size / 2f - index * (size + gap)
+        val cx = width - dp(7f) - size / 2f - index * (size + gap)
         val cy = height / 2f
         return RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
     }
@@ -862,10 +822,6 @@ internal class V2TitleBar(
         lastActive = active
         val w = width.toFloat()
         val h = height.toFloat()
-        if (host.bookStyle) {
-            drawBook(canvas, palette, active, w, h)
-            return
-        }
         background.color = PlasmaTheme.blend(palette.headerInactive, palette.headerActive, activeFraction)
         canvas.drawRect(0f, 0f, w, h, background)
         line.color = PlasmaTheme.withAlpha(palette.text, 0x18)
@@ -901,82 +857,6 @@ internal class V2TitleBar(
         path.reset()
     }
 
-    /** Material 3: one tonal surface with the window, title at the start, tonal circular buttons. */
-    private val chevron = GlyphDrawable(Glyph.CHEVRON_DOWN, 0, 1.6f, true)
-    private val bookGlyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val restoreStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.7f
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    /** Android's "restore" glyph on the 24-unit grid: a window with another behind it. */
-    private fun drawRestore(canvas: Canvas) {
-        restoreStroke.color = bookGlyph.color
-        rect.set(5f, 8.5f, 15.5f, 19f)
-        canvas.drawRoundRect(rect, 1.6f, 1.6f, restoreStroke)
-        path.reset()
-        path.moveTo(8.5f, 8.5f)
-        path.lineTo(8.5f, 6.6f)
-        path.quadTo(8.5f, 5f, 10.1f, 5f)
-        path.lineTo(17.4f, 5f)
-        path.quadTo(19f, 5f, 19f, 6.6f)
-        path.lineTo(19f, 13.9f)
-        path.quadTo(19f, 15.5f, 17.4f, 15.5f)
-        path.lineTo(15.5f, 15.5f)
-        canvas.drawPath(path, restoreStroke)
-    }
-    /** Right edge of Book's icon, name and chevron, which open the window menu. */
-    private var menuRight = 0f
-
-    private fun drawBook(canvas: Canvas, palette: PlasmaPalette, active: Boolean, w: Float, h: Float) {
-        background.color = PlasmaTheme.blend(palette.headerInactive, palette.headerActive, activeFraction)
-        canvas.drawRect(0f, 0f, w, h, background)
-        val iconSize = dp(20f)
-        rect.set(dp(12f), (h - iconSize) / 2f, dp(12f) + iconSize, (h + iconSize) / 2f)
-        canvas.drawIcon(window.icon, rect, if (active) 255 else 170)
-        titlePaint.textAlign = Paint.Align.LEFT
-        titlePaint.typeface = PlasmaTheme.sansMedium
-        titlePaint.textSize = dp(14f)
-        titlePaint.color = PlasmaTheme.blend(palette.inactiveText, palette.text, activeFraction)
-        val left = dp(42f)
-        val right = buttonRect(buttons.first()).left - dp(28f)
-        val title = TextUtilsCompat.ellipsize(window.title, titlePaint, (right - left).coerceAtLeast(0f))
-        canvas.drawText(title, left, h / 2f - (titlePaint.descent() + titlePaint.ascent()) / 2f, titlePaint)
-        // The name and its chevron open the window menu, as on a Pixel laptop.
-        val chevronLeft = left + titlePaint.measureText(title) + dp(4f)
-        val chevronSize = dp(18f)
-        chevron.color = titlePaint.color
-        chevron.setBounds(chevronLeft.toInt(), ((h - chevronSize) / 2f).toInt(), (chevronLeft + chevronSize).toInt(), ((h + chevronSize) / 2f).toInt())
-        chevron.draw(canvas)
-        menuRight = chevronLeft + chevronSize + dp(4f)
-        titlePaint.textAlign = Paint.Align.CENTER
-        titlePaint.typeface = PlasmaTheme.sans
-        buttons.forEach { button ->
-            val r = buttonRect(button)
-            val hover = hoverProgress[button] ?: 0f
-            val isPressed = pressed == button
-            // As in Android's desktop windowing: plain outline glyphs, a soft circle under the pointer.
-            buttonPaint.color = PlasmaTheme.withAlpha(palette.text, ((if (isPressed) .2f else hover * .12f) * 255).toInt())
-            canvas.drawOval(r, buttonPaint)
-            bookGlyph.color = PlasmaTheme.blend(palette.inactiveText, palette.text, activeFraction)
-            val tiled = window.maximized || window.tile != TileZone.NONE
-            val name = when (button) {
-                Button.BACK -> "arrow_back"
-                Button.MINIMIZE -> "remove"
-                Button.MAXIMIZE -> if (tiled) null else "crop_square"
-                Button.CLOSE -> "close"
-            }
-            val size = r.width() * .6f
-            canvas.save()
-            canvas.translate(r.centerX() - size / 2f, r.centerY() - size / 2f)
-            canvas.scale(size / 24f, size / 24f)
-            if (name != null) GlyphPainter.symbolPath(name, false)?.let { canvas.drawPath(it, bookGlyph) }
-            else drawRestore(canvas)
-            canvas.restore()
-        }
-    }
-
     /** The release of a right-click belongs to the window menu, not to a title-bar button. */
     private var secondaryGesture = false
 
@@ -999,7 +879,6 @@ internal class V2TitleBar(
                     return true
                 }
                 pressed = buttonAt(event.x, event.y)
-                if (pressed == Button.MAXIMIZE && host.bookStyle) postDelayed(snapMenu, ViewConfiguration.getLongPressTimeout().toLong())
                 downX = event.rawX
                 downY = event.rawY
                 dragging = false
@@ -1017,7 +896,6 @@ internal class V2TitleBar(
                 if (dragging) host.move(window, event.rawX, event.rawY)
             }
             MotionEvent.ACTION_UP -> {
-                removeCallbacks(snapMenu)
                 val button = pressed
                 pressed = null
                 invalidate()
@@ -1029,7 +907,7 @@ internal class V2TitleBar(
                         Button.CLOSE -> host.close(window)
                     }
                     dragging -> host.endMove(window, event.rawX, event.rawY)
-                    event.x < (if (host.bookStyle) menuRight else dp(30f)) -> host.showWindowMenu(window, event.rawX, event.rawY)
+                    event.x < dp(30f) -> host.showWindowMenu(window, event.rawX, event.rawY)
                     event.eventTime - lastClickAt < ViewConfiguration.getDoubleTapTimeout() -> {
                         host.toggleMaximize(window)
                         lastClickAt = 0L

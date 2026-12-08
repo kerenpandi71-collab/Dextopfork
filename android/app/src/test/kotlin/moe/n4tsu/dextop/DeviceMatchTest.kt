@@ -25,7 +25,7 @@ class DeviceMatchTest {
             assertTrue(profile.fullscreenApplicationDisplays)
             assertFalse(profile.privateApplicationDisplays) // Public displays allow Gboard candidate windows.
             assertTrue(profile.passivePlasmaShellFocus)
-            assertEquals("dextop_book", profile.defaultWindowManager)
+            assertEquals("dextop_plasma_v2", profile.defaultWindowManager)
         }
     }
 
@@ -34,10 +34,10 @@ class DeviceMatchTest {
         assertEquals("system", DesktopEnvironmentRegistry.resolve(galaxy).defaultWindowManager)
     }
 
-    @Test fun bookIsTheDefaultOnXperiaAndOtherDevices() {
+    @Test fun theCompositedDesktopIsTheDefaultOnXperiaAndOtherDevices() {
         val xperia = DeviceIdentity("Sony", "Sony", "A401SO", "A401SO", "A401SO", "Sony/A401SO/build", 36)
-        assertEquals("dextop_book", DesktopEnvironmentRegistry.resolve(xperia).defaultWindowManager)
-        assertEquals("dextop_book", DesktopEnvironmentRegistry.resolve(pixel).defaultWindowManager)
+        assertEquals("dextop_plasma_v2", DesktopEnvironmentRegistry.resolve(xperia).defaultWindowManager)
+        assertEquals("dextop_plasma_v2", DesktopEnvironmentRegistry.resolve(pixel).defaultWindowManager)
     }
 
     private val pixel = DeviceIdentity("Google", "google", "Pixel 9", "tokay", "tokay", "google/tokay/build", 35)

@@ -147,6 +147,8 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
 
     companion object {
         private const val FLOATING_MENU_PREFS = "dextop_floating_menu"
+        /** Matches the shell's per-app display linger: a closing freeform activity can take up to a second to die. */
+        private const val SESSION_STOP_DISPLAY_LINGER_MS = 1_300L
         private const val FLOATING_MENU_HIDE_MS = 4_000L
         private const val PREFS = "freedextop_input"
         /** Backoff for re-binding the native pointer after the privileged server dies (about 3 minutes in total). */
@@ -607,7 +609,6 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         fun activeWindowManager(): String =
             when (instance?.plasmaShell) {
                 is moe.n4tsu.dextop.plasma.PlasmaV2Shell -> moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA_V2
-                is moe.n4tsu.dextop.plasma.BookShell -> moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_BOOK
                 null -> moe.n4tsu.dextop.plasma.WindowManagerSelection.SYSTEM
                 else -> moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA
             }
@@ -722,15 +723,10 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
          * Opens a Linux application in the running Plasma v2 desktop; false when no Plasma
          * desktop runs, so the caller shows it as Android windows instead.
          */
-        /** The composited desktop (Plasma v2 or Book) Linux applications open in, if one runs. */
+        /** The composited desktop (Plasma v2) Linux applications open in, if one runs. */
         private val compositedDesktop: moe.n4tsu.dextop.plasma.CompositedWindowShell?
             get() = (instance?.plasmaShell as? moe.n4tsu.dextop.plasma.CompositedWindowShell)
                 ?.takeIf { it !is moe.n4tsu.dextop.plasma.DextopAutoShell }
-
-        /** Book's display scale changed: the external desktop takes it now. */
-        fun displayScaleChanged() {
-            instance?.let { service -> Handler(Looper.getMainLooper()).post { service.reapplyExternalScale() } }
-        }
 
         fun launchLinuxAppInPlasma(containerId: String, desktopId: String): Boolean {
             val shell = compositedDesktop ?: return false
@@ -1364,6 +1360,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
     private var overlayTextInputActive = false
     private var cursorX = 960f
     private var cursorY = 540f
+    private val mouseTransform = Matrix()
     private var lastX = 0f
     private var lastY = 0f
     private var touchStartX = 0f
@@ -3191,7 +3188,6 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         if (!active || (autoOnlySession && !carShell) || targetDisplayId < 0) return false
         val selection = moe.n4tsu.dextop.plasma.WindowManagerSelection.current(this)
         val wantPlasma = carShell || selection != moe.n4tsu.dextop.plasma.WindowManagerSelection.SYSTEM
-        val wantBook = !carShell
         val wantV2 = true
         val existing = plasmaShell
         if (!wantPlasma) {
@@ -3206,11 +3202,10 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         stopSystemFreeform()
         val existingIsV2 = existing is moe.n4tsu.dextop.plasma.CompositedWindowShell
         val existingIsAuto = existing is moe.n4tsu.dextop.plasma.DextopAutoShell
-        val existingIsBook = existing is moe.n4tsu.dextop.plasma.BookShell
         if (existing != null && existing.displayId == targetDisplayId && existingIsV2 == wantV2 &&
-            existingIsAuto == carShell && existingIsBook == wantBook) return true
-        // Switching between v1, v2 and Book hands windows back to the display first.
-        if (existing != null) stopPlasmaShell(restoreWindows = existingIsV2 != wantV2 || existingIsBook != wantBook)
+            existingIsAuto == carShell) return true
+        // Switching between v1 and v2 hands windows back to the display first.
+        if (existing != null) stopPlasmaShell(restoreWindows = existingIsV2 != wantV2)
         return runCatching {
             (if (carShell) {
                 moe.n4tsu.dextop.plasma.DextopAutoShell(
@@ -3222,7 +3217,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
                     privateAppDisplays = desktopEnvironment.privateApplicationDisplays,
                 )
             } else {
-                moe.n4tsu.dextop.plasma.BookShell(
+                moe.n4tsu.dextop.plasma.PlasmaV2Shell(
                     this, targetDisplayId, targetWidth, targetHeight, density, plasmaHost,
                     fullscreenAppDisplays = desktopEnvironment.fullscreenApplicationDisplays,
                     passiveShellFocus = desktopEnvironment.passivePlasmaShellFocus,
@@ -3465,6 +3460,9 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
             fitInsetsTypes = 0
             setFitInsetsIgnoringVisibility(true)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            // Game hint: asks the panel/HWC to skip post-processing (lower display
+            // latency) while the desktop is shown.
+            preferMinimalPostProcessing = true
             if (getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
                     .getBoolean("flutter.keep_awake_during_session", true)
             ) {
@@ -9741,14 +9739,12 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
     private fun desktopDensityFor(screenDpi: Int) = (160 + screenDpi / 160f * 24).toInt().coerceIn(160, 320)
 
     /**
-     * The desktop density for an external screen: the scale chosen in Book's settings, else from
-     * the screen's physical size as a desktop OS does (96 dpi is 100 %, in 25 % steps), else from
-     * Android's density for it. Android reports a high density for most monitors (213 for a
-     * 31-inch 1440p one), which made every window too large.
+     * The desktop density for an external screen: from its physical size as a desktop OS does
+     * (96 dpi is 100 %, in 25 % steps), else from Android's density for it. Android reports a
+     * high density for most monitors (213 for a 31-inch 1440p one), which made every window
+     * too large.
      */
     private fun externalDensityFor(metrics: android.util.DisplayMetrics): Int {
-        val chosen = moe.n4tsu.dextop.plasma.BookStore.displayScale(this)
-        if (chosen > 0) return (160 * chosen / 100).coerceIn(120, 480)
         val physical = (metrics.xdpi + metrics.ydpi) / 2f
         if (physical in 50f..400f) {
             val scale = ((physical / 96f) * 4).roundToInt().coerceAtLeast(4) / 4f
@@ -9818,6 +9814,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
                 gravity = Gravity.TOP or Gravity.START
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 fitInsetsTypes = 0
+                preferMinimalPostProcessing = true
                 title = "Dextop External"
             }
             val output = ExternalOutput(mode, display.displayId, manager, frame, surface, phone,
@@ -12065,11 +12062,19 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         return runCatching {
             val event = MotionEvent.obtain(source)
             val region = regionFor(view)
-            event.transform(Matrix().apply {
+            event.transform(mouseTransform.apply {
                 setScale(region.width() / view.width, region.height() / view.height)
                 postTranslate(region.left, region.top)
             })
-            check(inputDispatcher.send(event, targetDisplayId))
+            // Movement streams per frame; injecting them synchronously stalls
+            // the input listener behind a binder round trip each time.
+            if (event.actionMasked == MotionEvent.ACTION_MOVE ||
+                event.actionMasked == MotionEvent.ACTION_HOVER_MOVE
+            ) {
+                inputDispatcher.send(event, targetDisplayId, waitForResult = false)
+            } else {
+                check(inputDispatcher.send(event, targetDisplayId))
+            }
 
             cursorX = event.x.coerceIn(0f, targetWidth - 1f)
             cursorY = event.y.coerceIn(0f, targetHeight - 1f)
@@ -12218,15 +12223,26 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
                 )
             }
             try {
-                check(inputDispatcher.send(event, targetDisplayId)) {
-                    moe.n4tsu.dextop.InlineStrings.format(moe.n4tsu.dextop.localText("uiInputManagerRejectedMultiTouchEventAction0"), event.actionMasked)
+                // MOVE frames arrive at the panel's refresh rate while gaming;
+                // WAIT_FOR_RESULT would park the touch listener on a synchronous
+                // binder round trip for every one of them. DOWN/UP/CANCEL stay
+                // synchronous so a stream rejected by the target display is
+                // still detected and reported at its boundaries.
+                if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+                    inputDispatcher.send(event, targetDisplayId, waitForResult = false)
+                } else {
+                    check(inputDispatcher.send(event, targetDisplayId)) {
+                        moe.n4tsu.dextop.InlineStrings.format(moe.n4tsu.dextop.localText("uiInputManagerRejectedMultiTouchEventAction0"), event.actionMasked)
+                    }
                 }
                 injectedDirectTouchActive = when (event.actionMasked) {
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> false
                     else -> true
                 }
                 lastInjectedDirectTouch?.recycle()
-                lastInjectedDirectTouch = if (injectedDirectTouchActive) MotionEvent.obtain(event) else null
+                // The snapshot only feeds CANCEL's pointer shape; copying the
+                // MOVE history batches would double the per-frame allocation.
+                lastInjectedDirectTouch = if (injectedDirectTouchActive) MotionEvent.obtainNoHistory(event) else null
                 if (!injectedDirectTouchActive) {
                     directInjectionDownTime = 0L
                     directSourceDownTime = 0L
@@ -12444,9 +12460,8 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
 
     private fun useDirectPlasmaDisplay(): Boolean =
         desktopEnvironment.directPlasmaDisplay && !autoOnlySession && !laptopModeActive &&
-            moe.n4tsu.dextop.plasma.WindowManagerSelection.current(this) in setOf(
-                moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA_V2,
-                moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_BOOK)
+            moe.n4tsu.dextop.plasma.WindowManagerSelection.current(this) ==
+                moe.n4tsu.dextop.plasma.WindowManagerSelection.DEXTOP_PLASMA_V2
 
     /**
      * Creates the phone desktop as a public VirtualDisplay that renders
@@ -14178,6 +14193,7 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         restoreDextopSwipeIme()
 
         stopSystemFreeform()
+        val shellWasShowing = plasmaShell != null
         stopPlasmaShell(restoreWindows = false)
         // After the shell: its application displays belong to the virtual device too.
         AutoVirtualDevice.close()
@@ -14206,17 +14222,28 @@ class MirrorService : AccessibilityService(), SurfaceHolder.Callback {
         laptopPostureReevaluationGeneration += 1
         laptopHostMismatchSince = 0L
 
-        // Settings.Global is only a request to OverlayDisplayAdapter.  Do not
-        // restore the phone/DeX environment or mark the session finished until
-        // the display manager has observed the requested display disappear.
-        releasePhoneOwnedDisplay("session_stop")
-        clearOverlayDisplayRequestTwice("session_stop display=$displayBeingRemoved")
-        awaitStoppedDisplay(
-            displayBeingRemoved,
-            wasActive,
-            cleanupGeneration,
-            attempt = 0
-        )
+        val releaseSessionDisplay = Runnable {
+            // Settings.Global is only a request to OverlayDisplayAdapter.  Do not
+            // restore the phone/DeX environment or mark the session finished until
+            // the display manager has observed the requested display disappear.
+            releasePhoneOwnedDisplay("session_stop")
+            clearOverlayDisplayRequestTwice("session_stop display=$displayBeingRemoved")
+            awaitStoppedDisplay(
+                displayBeingRemoved,
+                wasActive,
+                cleanupGeneration,
+                attempt = 0
+            )
+        }
+        if (shellWasShowing) {
+            // Freeform close transitions outlive the stopped shell.  Removing the
+            // session display while they run hands SystemUI's caption decoration a
+            // null Display and crashes wm.shell (One UI); linger like the shell's
+            // own per-app displays do.
+            Handler(mainLooper).postDelayed(releaseSessionDisplay, SESSION_STOP_DISPLAY_LINGER_MS)
+        } else {
+            releaseSessionDisplay.run()
+        }
     }
 
     /**

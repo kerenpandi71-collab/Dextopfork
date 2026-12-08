@@ -3322,4 +3322,87 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get uiFloatingMenuButtonHint =>
       'Касание экрана пальцем на несколько секунд показывает кнопку, открывающую меню. Её можно перетащить куда угодно; отпущенная у края, она прикрепляется к нему';
+
+  @override
+  String get permissionsTabTitle => 'Разрешения';
+
+  @override
+  String get permissionsTabIntro =>
+      'Выдайте настройки, необходимые Dextop для создания рабочей среды.';
+
+  @override
+  String get permissionsGranted => 'Выдано';
+
+  @override
+  String get permissionsNotGranted => 'Не выдано';
+
+  @override
+  String get permissionsActionGrant => 'Выдать';
+
+  @override
+  String get permissionsOpenSettings => 'Открыть настройки';
+
+  @override
+  String get permissionsSecureSettingsTitle => 'Запись защищённых настроек';
+
+  @override
+  String get permissionsSecureSettingsDescription =>
+      'Позволяет Dextop менять системные настройки экрана. Выдайте через Shizuku или другой источник привилегий.';
+
+  @override
+  String get permissionsWirelessDebuggingTitle => 'Беспроводная отладка';
+
+  @override
+  String get permissionsWirelessDebuggingDescription =>
+      'Используется для сопряжения встроенного источника привилегий.';
+
+  @override
+  String get permissionsOverlayTitle => 'Поверх других приложений';
+
+  @override
+  String get permissionsOverlayDescription =>
+      'Нужно, чтобы отображать слой рабочего стола поверх других приложений.';
+
+  @override
+  String get permissionsNotificationsTitle => 'Уведомления';
+
+  @override
+  String get permissionsNotificationsDescription =>
+      'Держит сеанс рабочего стола видимым в фоне.';
+
+  @override
+  String get permissionsBatteryTitle => 'Оптимизация батареи';
+
+  @override
+  String get permissionsBatteryDescription =>
+      'Исключите Dextop, чтобы рабочий стол работал и при выключенном экране.';
+
+  @override
+  String get permissionsAccessibilityTitle => 'Специальные возможности';
+
+  @override
+  String get permissionsAccessibilityDescription =>
+      'Открывает настройки специальных возможностей для служб Dextop.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'Виртуальное устройство не создано';
+
+  @override
+  String get nativeAutoRuntimeGone => 'Привилегированная среда отключилась';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'Виртуальное устройство недоступно от имени shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Не удалось связать сопутствующее устройство';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'Отсутствует binder протокола привилегий';
+
+  @override
+  String get nativeDextopMenu => 'Меню Dextop';
 }

@@ -3345,6 +3345,89 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get uiFloatingMenuButtonHint =>
       'Tocar no ecrã com um dedo mostra, durante alguns segundos, um botão que abre o menu. Arraste-o para qualquer lado; solte-o perto de uma margem para o fixar nela';
+
+  @override
+  String get permissionsTabTitle => 'Permissões';
+
+  @override
+  String get permissionsTabIntro =>
+      'Conceda as configurações de que o Dextop precisa para montar o ambiente de desktop.';
+
+  @override
+  String get permissionsGranted => 'Concedido';
+
+  @override
+  String get permissionsNotGranted => 'Não concedido';
+
+  @override
+  String get permissionsActionGrant => 'Conceder';
+
+  @override
+  String get permissionsOpenSettings => 'Abrir configurações';
+
+  @override
+  String get permissionsSecureSettingsTitle => 'Gravar configurações seguras';
+
+  @override
+  String get permissionsSecureSettingsDescription =>
+      'Permite que o Dextop altere as configurações de tela do sistema. Conceda pelo Shizuku ou por outro provedor de privilégios.';
+
+  @override
+  String get permissionsWirelessDebuggingTitle => 'Depuração sem fio';
+
+  @override
+  String get permissionsWirelessDebuggingDescription =>
+      'Usada para emparelhar o provedor de privilégios integrado.';
+
+  @override
+  String get permissionsOverlayTitle => 'Sobrepor outros apps';
+
+  @override
+  String get permissionsOverlayDescription =>
+      'Necessário para desenhar a sobreposição do desktop sobre outros aplicativos.';
+
+  @override
+  String get permissionsNotificationsTitle => 'Notificações';
+
+  @override
+  String get permissionsNotificationsDescription =>
+      'Mantém a sessão do desktop visível enquanto roda em segundo plano.';
+
+  @override
+  String get permissionsBatteryTitle => 'Otimização de bateria';
+
+  @override
+  String get permissionsBatteryDescription =>
+      'Isente o Dextop para que o desktop continue rodando com a tela apagada.';
+
+  @override
+  String get permissionsAccessibilityTitle => 'Acessibilidade';
+
+  @override
+  String get permissionsAccessibilityDescription =>
+      'Abre as configurações de acessibilidade dos serviços do Dextop.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'O dispositivo virtual não foi criado';
+
+  @override
+  String get nativeAutoRuntimeGone => 'O runtime privilegiado desapareceu';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'O dispositivo virtual está inacessível para o shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Falha ao associar o dispositivo companheiro';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'O binder do protocolo de privilégios está ausente';
+
+  @override
+  String get nativeDextopMenu => 'Menu do Dextop';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -6686,4 +6769,87 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get uiFloatingMenuButtonHint =>
       'Tocar na tela com um dedo mostra, por alguns segundos, um botão que abre o menu. Arraste-o para qualquer lugar; solte-o perto de uma borda para prendê-lo nela';
+
+  @override
+  String get permissionsTabTitle => 'Permissões';
+
+  @override
+  String get permissionsTabIntro =>
+      'Conceda as configurações de que o Dextop precisa para montar o ambiente de desktop.';
+
+  @override
+  String get permissionsGranted => 'Concedido';
+
+  @override
+  String get permissionsNotGranted => 'Não concedido';
+
+  @override
+  String get permissionsActionGrant => 'Conceder';
+
+  @override
+  String get permissionsOpenSettings => 'Abrir configurações';
+
+  @override
+  String get permissionsSecureSettingsTitle => 'Gravar configurações seguras';
+
+  @override
+  String get permissionsSecureSettingsDescription =>
+      'Permite que o Dextop altere as configurações de tela do sistema. Conceda pelo Shizuku ou por outro provedor de privilégios.';
+
+  @override
+  String get permissionsWirelessDebuggingTitle => 'Depuração sem fio';
+
+  @override
+  String get permissionsWirelessDebuggingDescription =>
+      'Usada para emparelhar o provedor de privilégios integrado.';
+
+  @override
+  String get permissionsOverlayTitle => 'Sobrepor outros apps';
+
+  @override
+  String get permissionsOverlayDescription =>
+      'Necessário para desenhar a sobreposição do desktop sobre outros aplicativos.';
+
+  @override
+  String get permissionsNotificationsTitle => 'Notificações';
+
+  @override
+  String get permissionsNotificationsDescription =>
+      'Mantém a sessão do desktop visível enquanto roda em segundo plano.';
+
+  @override
+  String get permissionsBatteryTitle => 'Otimização de bateria';
+
+  @override
+  String get permissionsBatteryDescription =>
+      'Isente o Dextop para que o desktop continue rodando com a tela apagada.';
+
+  @override
+  String get permissionsAccessibilityTitle => 'Acessibilidade';
+
+  @override
+  String get permissionsAccessibilityDescription =>
+      'Abre as configurações de acessibilidade dos serviços do Dextop.';
+
+  @override
+  String get nativeAutoVirtualDeviceMissing =>
+      'O dispositivo virtual não foi criado';
+
+  @override
+  String get nativeAutoRuntimeGone => 'O runtime privilegiado desapareceu';
+
+  @override
+  String get nativeAutoShellDeviceUnreachable =>
+      'O dispositivo virtual está inacessível para o shell';
+
+  @override
+  String get nativeCompanionAssociationFailed =>
+      'Falha ao associar o dispositivo companheiro';
+
+  @override
+  String get nativeEmbeddedMissingBinder =>
+      'O binder do protocolo de privilégios está ausente';
+
+  @override
+  String get nativeDextopMenu => 'Menu do Dextop';
 }

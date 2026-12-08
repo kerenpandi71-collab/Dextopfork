@@ -5,6 +5,8 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.animation.PathInterpolator
+import moe.n4tsu.dextop.InlineStrings
+import moe.n4tsu.dextop.localText
 
 /**
  * Breeze colour scheme and Kirigami metrics used by Plasma 6.
@@ -191,18 +193,21 @@ internal object WindowManagerSelection {
     const val DEXTOP_PLASMA = "dextop_plasma"
     /** Compositing v2: every app on its own display, drawn inside Dextop's windows. */
     const val DEXTOP_PLASMA_V2 = "dextop_plasma_v2"
-    /** Dextop Book: the compositor with Material 3 Expressive chrome. */
-    const val DEXTOP_BOOK = "dextop_book"
     private const val KEY = "flutter.window_manager"
 
     fun current(context: Context): String {
         val preferences = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        // Retired Plasma selections migrate to Book; an explicit system choice is preserved.
         return normalize(preferences.getString(KEY, null))
     }
 
-    internal fun normalize(value: String?): String = if (value == SYSTEM) SYSTEM else DEXTOP_BOOK
+    internal fun normalize(value: String?): String = if (value == SYSTEM) SYSTEM else DEXTOP_PLASMA_V2
 
-    /** Whether Dextop Book owns the display rather than the Android desktop. */
+    /** Whether Dextop's own shell owns the display rather than the Android desktop. */
     fun isPlasma(context: Context): Boolean = current(context) != SYSTEM
 }
+
+/** Translated text, looked up by catalog key. */
+internal fun tr(key: String) = localText(key)
+
+/** [tr] with {0}, {1}… filled in. */
+internal fun trf(key: String, vararg args: Any?) = InlineStrings.format(localText(key), *args)

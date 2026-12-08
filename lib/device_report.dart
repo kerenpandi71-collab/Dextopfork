@@ -75,7 +75,6 @@ class _DeviceReportPageState extends State<DeviceReportPage> {
   @override
   void initState() {
     super.initState();
-    AppAnalytics.screen('device_report');
     _load();
   }
 

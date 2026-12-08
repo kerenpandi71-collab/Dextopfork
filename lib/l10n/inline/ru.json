@@ -663,7 +663,6 @@
   "uiSaved": "Сохранено",
   "uiOpen52ad6e32": "Открыть",
   "uiSleep": "Сон",
-  "uiRestartDextopBook": "Перезапустить Dextop Book",
   "uiSwitchToTheAndroidDesktop": "Перейти к рабочему столу Android",
   "uiEndSession": "Завершить сеанс",
   "uiOffb5dc78ef": "Выкл.",
@@ -711,7 +710,6 @@
   "uiHotCornerVirtualDesktopsAnimations": "Активный угол, виртуальные столы, анимации",
   "uiExperimental": "Экспериментальные функции",
   "uiLinuxDesktopFolder": "Папка рабочего стола Linux",
-  "uiAboutDextopBook": "О Dextop Book",
   "uiVersion": "Версия",
   "uiDarkTheme": "Тёмная тема",
   "uiDisplaySize": "Размер интерфейса",
@@ -767,7 +765,6 @@
   "uiWidgetSettings": "Настройки виджета",
   "uiNewFolder": "Новая папка",
   "uiRename9e5fa420": "Переименовать",
-  "uiDextopBookSettings": "Настройки Dextop Book",
   "uiApplicationDidNotOpenAWindowWithin30Seconds": "Приложение не открыло окно за 30 секунд.",
   "uiConnectingToTheLinuxService3e564d0d": "Подключение к службе Linux",
   "uiStartingTheContainer": "Запуск контейнера",
@@ -994,8 +991,6 @@
   "uiDextopDriving": "Dextop・Driving",
   "uiTRACKPAD": "Тачпад",
   "ui11112606470047001111": "1.1.1.1\n2606:4700:4700::1111",
-  "uiDextopBook": "Dextop Book",
-  "uiBook": "Book",
   "ui100": "100%",
   "ui200": "200%",
   "uiDextopAuto": "Dextop Auto",
@@ -1612,5 +1607,7 @@
   "uiPressToSwitchHoldForSplitScreen": "Нажмите — переключить, удерживайте — два окна",
   "uiSplitZoomAndFullScreen": "Два окна, масштаб и полный экран",
   "uiClosesThePageOrGoesBackInAnApp": "Закрывает страницу, в приложении — назад",
-  "uiTheBarAndGesturePractice": "Панель и тренировка жестов"
+  "uiTheBarAndGesturePractice": "Панель и тренировка жестов",
+  "uiDextopPlasma": "Dextop Plasma",
+  "uiExit": "Выход"
 }

@@ -663,7 +663,6 @@
   "uiSaved": "Guardada",
   "uiOpen52ad6e32": "Abrir",
   "uiSleep": "Suspender",
-  "uiRestartDextopBook": "Reiniciar o Dextop Book",
   "uiSwitchToTheAndroidDesktop": "Mudar para o ambiente de trabalho Android",
   "uiEndSession": "Terminar sessão",
   "uiOffb5dc78ef": "Desligado",
@@ -711,7 +710,6 @@
   "uiHotCornerVirtualDesktopsAnimations": "Canto ativo, ambientes virtuais, animações",
   "uiExperimental": "Experimental",
   "uiLinuxDesktopFolder": "Pasta do ambiente de trabalho Linux",
-  "uiAboutDextopBook": "Acerca do Dextop Book",
   "uiVersion": "Versão",
   "uiDarkTheme": "Tema escuro",
   "uiDisplaySize": "Tamanho do ecrã",
@@ -767,7 +765,6 @@
   "uiWidgetSettings": "Definições do widget",
   "uiNewFolder": "Nova pasta",
   "uiRename9e5fa420": "Renomear",
-  "uiDextopBookSettings": "Definições do Dextop Book",
   "uiApplicationDidNotOpenAWindowWithin30Seconds": "A aplicação não abriu nenhuma janela em 30 segundos.",
   "uiConnectingToTheLinuxService3e564d0d": "A ligar ao serviço Linux",
   "uiStartingTheContainer": "A iniciar o contentor",
@@ -994,8 +991,6 @@
   "uiDextopDriving": "Dextop・Driving",
   "uiTRACKPAD": "Painel tátil",
   "ui11112606470047001111": "1.1.1.1\n2606:4700:4700::1111",
-  "uiDextopBook": "Dextop Book",
-  "uiBook": "Book",
   "ui100": "100%",
   "ui200": "200%",
   "uiDextopAuto": "Dextop Auto",
@@ -1612,5 +1607,7 @@
   "uiPressToSwitchHoldForSplitScreen": "Prima para mudar, mantenha para dividir o ecrã",
   "uiSplitZoomAndFullScreen": "Dividir, zoom e ecrã inteiro",
   "uiClosesThePageOrGoesBackInAnApp": "Fecha a página ou recua na app",
-  "uiTheBarAndGesturePractice": "A barra e prática de gestos"
+  "uiTheBarAndGesturePractice": "A barra e prática de gestos",
+  "uiDextopPlasma": "Dextop Plasma",
+  "uiExit": "Sair"
 }
