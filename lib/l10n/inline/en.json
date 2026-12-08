@@ -663,7 +663,6 @@
   "uiSaved": "Saved",
   "uiOpen52ad6e32": "Open",
   "uiSleep": "Sleep",
-  "uiRestartDextopBook": "Restart Dextop Book",
   "uiSwitchToTheAndroidDesktop": "Switch to the Android desktop",
   "uiEndSession": "End session",
   "uiOffb5dc78ef": "Off",
@@ -711,7 +710,6 @@
   "uiHotCornerVirtualDesktopsAnimations": "Hot corner, virtual desktops, animations",
   "uiExperimental": "Experimental",
   "uiLinuxDesktopFolder": "Linux desktop folder",
-  "uiAboutDextopBook": "About Dextop Book",
   "uiVersion": "Version",
   "uiDarkTheme": "Dark theme",
   "uiDisplaySize": "Display size",
@@ -767,7 +765,6 @@
   "uiWidgetSettings": "Widget settings",
   "uiNewFolder": "New folder",
   "uiRename9e5fa420": "Rename",
-  "uiDextopBookSettings": "Dextop Book settings",
   "uiApplicationDidNotOpenAWindowWithin30Seconds": "Application did not open a window within 30 seconds.",
   "uiConnectingToTheLinuxService3e564d0d": "Connecting to the Linux service",
   "uiStartingTheContainer": "Starting the container",
@@ -994,8 +991,6 @@
   "uiDextopDriving": "Dextop・Driving",
   "uiTRACKPAD": "Trackpad",
   "ui11112606470047001111": "1.1.1.1\n2606:4700:4700::1111",
-  "uiDextopBook": "Dextop Book",
-  "uiBook": "Book",
   "ui100": "100%",
   "ui200": "200%",
   "uiDextopAuto": "Dextop Auto",
@@ -1614,8 +1609,5 @@
   "uiClosesThePageOrGoesBackInAnApp": "Closes the page, or goes back in an app",
   "uiTheBarAndGesturePractice": "The bar, and gesture practice",
   "uiDextopPlasma": "Dextop Plasma",
-  "uiExit": "Exit",
-  "uiExitDextopBookMini": "Exit Dextop Book Mini?",
-  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop's access is not ready. Grant it, then select Retry.",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop's access is not ready. Install Shizuku and start it."
+  "uiExit": "Exit"
 }

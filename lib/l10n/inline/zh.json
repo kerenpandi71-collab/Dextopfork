@@ -663,7 +663,6 @@
   "uiSaved": "已保存",
   "uiOpen52ad6e32": "打开",
   "uiSleep": "睡眠",
-  "uiRestartDextopBook": "重启 Dextop Book",
   "uiSwitchToTheAndroidDesktop": "切换到 Android 桌面",
   "uiEndSession": "结束会话",
   "uiOffb5dc78ef": "关闭",
@@ -711,7 +710,6 @@
   "uiHotCornerVirtualDesktopsAnimations": "热角、虚拟桌面、动画",
   "uiExperimental": "实验性功能",
   "uiLinuxDesktopFolder": "Linux 桌面文件夹",
-  "uiAboutDextopBook": "关于 Dextop Book",
   "uiVersion": "版本",
   "uiDarkTheme": "深色主题",
   "uiDisplaySize": "显示大小",
@@ -767,7 +765,6 @@
   "uiWidgetSettings": "小部件设置",
   "uiNewFolder": "新建文件夹",
   "uiRename9e5fa420": "重命名",
-  "uiDextopBookSettings": "Dextop Book 设置",
   "uiApplicationDidNotOpenAWindowWithin30Seconds": "应用在 30 秒内未打开窗口。",
   "uiConnectingToTheLinuxService3e564d0d": "正在连接 Linux 服务",
   "uiStartingTheContainer": "正在启动容器",
@@ -994,8 +991,6 @@
   "uiDextopDriving": "Dextop・Driving",
   "uiTRACKPAD": "触控板",
   "ui11112606470047001111": "1.1.1.1\n2606:4700:4700::1111",
-  "uiDextopBook": "Dextop Book",
-  "uiBook": "Book",
   "ui100": "100%",
   "ui200": "200%",
   "uiDextopAuto": "Dextop Auto",
@@ -1614,8 +1609,5 @@
   "uiClosesThePageOrGoesBackInAnApp": "关闭页面，在应用中返回上一步",
   "uiTheBarAndGesturePractice": "侧栏的用法和手势练习",
   "uiDextopPlasma": "Dextop Plasma",
-  "uiExit": "退出",
-  "uiExitDextopBookMini": "退出 Dextop Book Mini？",
-  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop 的访问权限尚未就绪。请先授权，然后选择重试。",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop 的访问权限尚未就绪。请安装并启动 Shizuku。"
+  "uiExit": "退出"
 }

@@ -82,13 +82,6 @@ android {
             buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"play\"")
             buildConfigField("boolean", "EMBEDDED_STELLAR", "true")
         }
-        // Dextop Book mini: the Book desktop as a standalone Android launcher.
-        create("book") {
-            dimension = "distribution"
-            applicationId = "com.kerenpandi71.dextopbook"
-            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"book\"")
-            buildConfigField("boolean", "EMBEDDED_STELLAR", "true")
-        }
     }
 
     buildFeatures {

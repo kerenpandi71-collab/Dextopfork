@@ -663,7 +663,6 @@
   "uiSaved": "保存済み",
   "uiOpen52ad6e32": "オープン",
   "uiSleep": "スリープ",
-  "uiRestartDextopBook": "Dextop Book を再起動",
   "uiSwitchToTheAndroidDesktop": "Android のデスクトップに切り替え",
   "uiEndSession": "セッションを終了",
   "uiOffb5dc78ef": "オフ",
@@ -711,7 +710,6 @@
   "uiHotCornerVirtualDesktopsAnimations": "ホットコーナー、仮想デスクトップ、アニメーション",
   "uiExperimental": "試験運用中の機能",
   "uiLinuxDesktopFolder": "Linux のデスクトップ フォルダ",
-  "uiAboutDextopBook": "Dextop Book について",
   "uiVersion": "バージョン",
   "uiDarkTheme": "ダークモード",
   "uiDisplaySize": "表示サイズ",
@@ -767,7 +765,6 @@
   "uiWidgetSettings": "ウィジェットの設定",
   "uiNewFolder": "新しいフォルダ",
   "uiRename9e5fa420": "変更",
-  "uiDextopBookSettings": "Dextop Book の設定",
   "uiApplicationDidNotOpenAWindowWithin30Seconds": "アプリが 30 秒以内にウィンドウを開きませんでした。",
   "uiConnectingToTheLinuxService3e564d0d": "Linuxサービスに接続しています",
   "uiStartingTheContainer": "コンテナを起動しています",
@@ -994,8 +991,6 @@
   "uiDextopDriving": "Dextop・Driving",
   "uiTRACKPAD": "トラックパッド",
   "ui11112606470047001111": "1.1.1.1\n2606:4700:4700::1111",
-  "uiDextopBook": "Dextop Book",
-  "uiBook": "Book",
   "ui100": "100%",
   "ui200": "200%",
   "uiDextopAuto": "Dextop Auto",
@@ -1614,8 +1609,5 @@
   "uiClosesThePageOrGoesBackInAnApp": "ページを閉じる、アプリでは1つ戻る",
   "uiTheBarAndGesturePractice": "バーの使い方と、操作の練習",
   "uiDextopPlasma": "Dextop Plasma",
-  "uiExit": "終了",
-  "uiExitDextopBookMini": "Dextop Book Mini を終了しますか？",
-  "uiDextopSAccessIsNotReadyGrantItThenSelectRetry": "Dextop のアクセスの準備ができていません。許可してから再試行を選んでください。",
-  "uiDextopSAccessIsNotReadyInstallShizukuAndStartIt": "Dextop のアクセスの準備ができていません。Shizuku をインストールして起動してください。"
+  "uiExit": "終了"
 }
